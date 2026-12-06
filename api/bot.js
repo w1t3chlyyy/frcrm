@@ -269,8 +269,8 @@ async function handleMessage(msg) {
       const prepared = await ai.prepare(result.action);
       if (prepared.text) return tg.send(chatId, esc(prepared.text.slice(0, 3000)));
       const nonce = await ai.savePending(chatId, from.id, prepared.action);
-      return tg.send(chatId, `${esc(result.answer)}\n\n<b>Подтвердите изменение:</b>\n${esc(ai.preview(prepared.action))}`, {
-        reply_markup: { inline_keyboard: [[{text:'Подтвердить',callback_data:`ai_confirm:${nonce}`},{text:'Отмена',callback_data:`ai_cancel:${nonce}`}]] },
+      return tg.send(chatId, `${prepared.action.type==='add_to_piggy' ? 'Уточните источник денег.' : esc(result.answer)}\n\n<b>Подтвердите изменение:</b>\n${esc(ai.preview(prepared.action))}`, {
+        reply_markup: { inline_keyboard: [[{text:prepared.action.type==='add_to_piggy' ? 'Да, это новые деньги' : 'Подтвердить',callback_data:`ai_confirm:${nonce}`},{text:'Отмена',callback_data:`ai_cancel:${nonce}`}]] },
       });
     } catch (e) {
       console.error('AI error:', e.message);
@@ -355,8 +355,11 @@ async function handleCallback(cb) {
     if (!pending) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Запрос устарел или уже обработан' });
     await tg.call('answerCallbackQuery', { callback_query_id: cb.id });
     if (action === 'ai_cancel') return tg.send(chatId, 'Изменение отменено.');
-    try { await ai.execute(pending, createTask, from.id); return tg.send(chatId, 'Изменение сохранено в CRM.'); }
-    catch (e) { return tg.send(chatId, `Не удалось сохранить: ${esc(String(e.message).slice(0,200))}`); }
+    try { await ai.execute(pending, createTask, from.id, arg); return tg.send(chatId, pending.type==='add_to_piggy' ? `В копилку добавлено <b>${finance.fmt(pending.amount)} ₽</b>. Общий банк увеличен на ту же сумму.` : 'Изменение сохранено в CRM.'); }
+    catch (e) {
+      if (pending.type==='add_to_piggy') { console.error('AI piggy deposit error:', String(e.message).slice(0, 200)); return tg.send(chatId, 'Не удалось подтвердить результат пополнения. Проверь банк и копилку перед повтором.'); }
+      return tg.send(chatId, `Не удалось сохранить: ${esc(String(e.message).slice(0, 200))}`);
+    }
   }
 
   if (action === 'menu') {

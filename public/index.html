@@ -259,7 +259,7 @@
           <div class="num acc" style="font-size:34px;margin-top:6px" id="piggyBank">—</div>
           <div class="sub" style="margin-top:6px" id="bankTotal">Общий банк: —</div>
         </div>
-        <picture class="duck sm"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+        <picture class="duck sm"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_2.png"><source type="image/webp" srcset="animations/duck_2.webp"><img src="animations/duck_2.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       </div>
     </div>
 
@@ -348,7 +348,7 @@
 <script>
 /* ================= КАРКАС ================= */
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); }
+if (tg) { tg.ready?.(); tg.expand?.(); tg.setHeaderColor?.('#000000'); tg.setBackgroundColor?.('#000000'); }
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Number(n));
@@ -369,7 +369,7 @@ async function api(action, payload = {}) {
       body: JSON.stringify({ action, payload }),
     });
     const json = await res.json();
-    if (json.ok === false) return { ok: false, error: json.error || 'Ошибка' };
+    if (json.ok === false) return { ok: false, error: json.error || 'Ошибка', code: json.code, status: res.status };
     return json;
   } catch (e) {
     return { ok: false, error: 'Нет связи с сервером' };
@@ -382,16 +382,33 @@ let S = null;
 async function refresh(){
   const r = await api('state');
   if (r.needs_registration) return showJoinGate();
-  if (r.ok === false) { toast(r.error === 'unauthorized' ? 'Откройте приложение через Telegram' : (r.error || 'Ошибка загрузки')); return; }
+  if (r.ok === false) {
+    if (r.error === 'unauthorized') showAuthGate(r.code);
+    else toast(r.error || 'Ошибка загрузки');
+    return;
+  }
+  $('#joinGate').classList.remove('on');
   S = r; renderAll();
 }
 window.refresh = refresh;
+
+// Не используем initDataUnsafe: вход только с проверенной подписью Telegram.
+function showAuthGate(code){
+  const message = code === 'CONFIG_ERROR'
+    ? 'Сервер авторизации не настроен. Сообщите владельцу бота.'
+    : code === 'INIT_DATA_EXPIRED'
+      ? 'Сессия устарела. Закройте CRM и откройте её снова кнопкой под сообщением бота.'
+      : code === 'INIT_DATA_INVALID'
+        ? 'Не удалось проверить данные Telegram. Закройте CRM и откройте её снова кнопкой под сообщением бота. Если ошибка повторяется, сообщите владельцу.'
+        : 'Telegram не передал данные для входа. Закройте CRM, отправьте боту /start и откройте её кнопкой «Открыть CRM» под его сообщением, не старой клавиатурой.';
+  $('#joinGate').innerHTML = `<div style="margin:16vh auto 0;max-width:360px"><div style="font-size:20px;font-weight:800">Не удалось войти</div><div class="sub" style="margin:12px 0 22px">${message}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`;
+  $('#joinGate').classList.add('on');
+}
 
 // Тебя нет в команде — просим пригласительную ссылку
 function showJoinGate(){
   $('#joinGate').innerHTML = `
     <div style="margin-top:16vh">
-      <picture class="duck" style="width:120px;height:120px;margin:0 auto 10px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_2.png"><source type="image/webp" srcset="animations/duck_2.webp"><img src="animations/duck_2.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <div style="font-size:20px;font-weight:800">Тебя нет в команде</div>
       <div class="sub" style="margin:12px 0 22px">Попроси у владельца пригласительную ссылку (он создаёт их в CRM → Профиль), открой её и нажми «Start» — бот добавит тебя автоматически.</div>
       <button class="btn ghost" onclick="location.reload()">Обновить</button>
@@ -830,8 +847,8 @@ $('#btnDetails').onclick = sheetDetails;
 
 /* Telegram: кнопка назад закрывает шторку */
 if (tg){
-  tg.BackButton.onClick(closeSheet);
-  tg.onEvent('backButtonClicked', closeSheet);
+  tg.BackButton?.onClick?.(closeSheet);
+  tg.onEvent?.('backButtonClicked', closeSheet);
 }
 refresh();
 

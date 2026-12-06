@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'content-type,x-init-data');
 
   const auth = validateInitData(req.headers['x-init-data'] || '');
-  if (!auth.ok || !auth.user) return res.status(401).json({ ok: false, error: 'unauthorized' });
+  if (!auth.ok || !auth.user) return res.status(auth.reason === 'CONFIG_ERROR' ? 503 : 401).json({ ok: false, error: 'unauthorized', code: auth.reason || 'INIT_DATA_INVALID' });
   const tgId = auth.user.id;
 
   try {

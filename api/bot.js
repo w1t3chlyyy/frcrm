@@ -57,24 +57,22 @@ async function upsertMember(from) {
   return m;
 }
 
-const mainKeyboard = () => ({
-  keyboard: [
-    ...(APP_URL ? [[{ text: 'Открыть CRM', web_app: { url: APP_URL } }, { text: 'Продана подписка' }]] : [[{ text: 'Продана подписка' }]]),
-    [{ text: 'Мои задачи' }, { text: 'Баланс' }],
+// Только inline-кнопки: WebApp с reply-клавиатуры не получает initData.
+const mainKeyboard = (isOwner) => ({
+  inline_keyboard: [
+    ...(APP_URL.startsWith('https://') ? [[{ text: 'Открыть CRM', web_app: { url: APP_URL } }]] : []),
+    ...(isOwner ? [[{ text: 'Продана подписка', callback_data: 'menu:sale' }]] : []),
+    [{ text: 'Мои задачи', callback_data: 'menu:tasks' }, { text: 'Баланс', callback_data: 'menu:balance' }],
   ],
-  resize_keyboard: true,
 });
 
-// Кнопка меню слева от поля ввода — включаем автоматически (без BotFather),
-// один раз за холодный старт функции
+// Убираем ранее настроенную отдельную WebApp-кнопку меню: действия доступны под сообщением.
 let menuBtnDone = false;
 async function ensureMenuButton() {
-  if (menuBtnDone || !APP_URL) return;
-  menuBtnDone = true;
+  if (menuBtnDone) return;
   try {
-    await tg.call('setChatMenuButton', {
-      menu_button: { type: 'web_app', text: 'Открыть CRM', web_app: { url: APP_URL } },
-    });
+    await tg.call('setChatMenuButton', { menu_button: { type: 'commands' } });
+    menuBtnDone = true;
   } catch (e) {
     console.error('setChatMenuButton:', e.message);
   }
@@ -127,7 +125,7 @@ async function createTask({ title, details = '', assigneeTg, deadline, needsRepo
       if (deadline) t += `\nДедлайн: ${new Date(deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
       if (needsReport) t += `\n\n<i>По выполнению отправь отчёт владельцу (кнопка ниже).</i>`;
       try { await tg.sendAnimation(assigneeTg, ANIM.tasks, t, {
-        reply_markup: needsReport ? { inline_keyboard: [[{ text: 'Отчитаться', callback_data: `report:${task.id}` }]] } : undefined,
+        reply_markup: { inline_keyboard: [[{ text: needsReport ? 'Отчитаться' : 'Выполнено', callback_data: `${needsReport ? 'report' : 'complete'}:${task.id}` }]] },
       }); } catch (e) { console.error('task notification:', e.message); }
     }
   }
@@ -142,6 +140,7 @@ async function ownerId() {
 // ===== Обработка команды /start =====
 async function handleStart(msg) {
   const m = await upsertMember(msg.from);
+  if (!m.is_active) return tg.send(msg.chat.id, 'Доступ к CRM отключён владельцем.', { reply_markup: { remove_keyboard: true } });
   // Пригласительный код: /start ABC123 (ссылка из CRM → Профиль)
   const code = (msg.text || '').trim().split(/\s+/)[1];
   if (code) {
@@ -169,8 +168,10 @@ async function handleStart(msg) {
       `Ты в команде. Здесь видно твой баланс, задачи на день и копилку команды.\n` +
       `Не забудь указать <b>реквизиты для выплат</b> в мини-аппе → Профиль.`;
   }
-  if (m.role === 'owner' && !APP_URL) text += `\n\n<i>Кнопка мини-аппа не появится, пока не задана переменная APP_URL в настройках Vercel.</i>`;
-  await tg.sendAnimation(msg.chat.id, ANIM.welcome, text, { reply_markup: mainKeyboard() });
+  if (m.role === 'owner' && !APP_URL.startsWith('https://')) text += `\n\n<i>Кнопка мини-аппа не появится, пока не задана переменная APP_URL в настройках Vercel.</i>`;
+  // У существующих пользователей может сохраниться старая reply-клавиатура.
+  await tg.send(msg.chat.id, 'Меню теперь под сообщением ↓', { reply_markup: { remove_keyboard: true } });
+  await tg.sendAnimation(msg.chat.id, ANIM.welcome, text, { reply_markup: mainKeyboard(m.role === 'owner') });
 }
 
 // ===== Текстовые сообщения =====
@@ -188,6 +189,7 @@ async function handleMessage(msg) {
 
   // Веб-кнопка «Открыть CRM» / «Продана подписка» / «Мои задачи» / «Баланс»
   if (text === 'Открыть CRM') {
+    if (!APP_URL.startsWith('https://')) return tg.send(chatId, 'Адрес CRM не настроен: нужен HTTPS APP_URL.');
     return tg.send(chatId, 'Открываю CRM', {
       reply_markup: { inline_keyboard: [[{ text: 'Открыть CRM', web_app: { url: APP_URL } }]] },
     });
@@ -203,10 +205,10 @@ async function handleMessage(msg) {
     let t = '<b>Твои задачи</b>\n\n';
     for (const task of tasks) {
       const dl = task.deadline ? new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-      t += `• <b>${esc(task.title)}</b>\n  Дедлайн: ${dl} · ${task.status === 'reported' ? 'отчёт отправлен ✓' : 'ждёт отчёта'}\n\n`;
+      t += `• <b>${esc(task.title)}</b>\n  Дедлайн: ${dl} · ${task.status === 'reported' ? 'отчёт отправлен ✓' : (task.needs_report ? 'ждёт отчёта' : 'в работе')}\n\n`;
     }
     return tg.sendAnimation(chatId, ANIM.tasks, t, {
-      reply_markup: { inline_keyboard: tasks.map((task) => [[{ text: `Отчитаться: ${task.title}`, callback_data: `report:${task.id}` }]]) },
+      reply_markup: { inline_keyboard: tasks.filter(task => task.status === 'open').map(task => [{ text: `${task.needs_report ? 'Отчитаться' : 'Выполнено'}: ${task.title}`.slice(0, 64), callback_data: `${task.needs_report ? 'report' : 'complete'}:${task.id}` }]) },
     });
   }
   if (text === 'Баланс') {
@@ -317,7 +319,7 @@ async function handleMessage(msg) {
   return tg.send(
     chatId,
     `Не понял. Основное — в CRM (кнопка «Открыть CRM»).` +
-      (isOwner ? `\nКоманды: /задача, /выплачено, /ai — деньги: «+899р» или «-1500 руб».` : `\nКнопки внизу: задачи и баланс.`)
+      (isOwner ? `\nКоманды: /задача, /выплачено, /ai — деньги: «+899р» или «-1500 руб».` : `\nКнопки под сообщением: задачи и баланс.`)
   );
 }
 
@@ -367,6 +369,27 @@ async function handleCallback(cb) {
   const from = cb.from;
   const [action, arg] = cb.data.split(':');
 
+  if (action === 'menu') {
+    const member = await getMember(from.id);
+    const text = { sale: 'Продана подписка', tasks: 'Мои задачи', balance: 'Баланс' }[arg];
+    if (!member?.is_active || !text || (arg === 'sale' && member.role !== 'owner') || (cb.message.chat.type && cb.message.chat.type !== 'private')) {
+      return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Действие недоступно' });
+    }
+    await tg.call('answerCallbackQuery', { callback_query_id: cb.id });
+    return handleMessage({ chat: cb.message.chat, from, text });
+  }
+
+  if (action === 'complete') {
+    const member = await getMember(from.id);
+    const id = Number(arg);
+    const task = (await sb.select('tasks', { id: `eq.${id}`, limit: 1 }))[0];
+    if (!member?.is_active || !Number.isSafeInteger(id) || !task || task.assignee_tg !== from.id || task.status !== 'open' || task.needs_report) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Задача недоступна' });
+    const updated = await sb.update('tasks', { status: 'done' }, { id: `eq.${id}`, assignee_tg: `eq.${from.id}`, status: 'eq.open', needs_report: 'eq.false' });
+    if (!updated.length) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Задача уже изменена' });
+    await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Задача выполнена' });
+    return tg.send(chatId, 'Задача выполнена ✓');
+  }
+
   if (action === 'sale') {
     const me = await getMember(from.id);
     if (!me?.is_active || me.role !== 'owner') return tg.send(chatId, 'Фиксирует продажи только владелец.');
@@ -378,7 +401,7 @@ async function handleCallback(cb) {
   if (action === 'report') {
     const member = await getMember(from.id);
     const task = (await sb.select('tasks', { id: `eq.${Number(arg)}`, limit: 1 }))[0];
-    if (!member?.is_active || !task || task.assignee_tg !== from.id || task.status !== 'open') return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Задача недоступна' });
+    if (!member?.is_active || !task || task.assignee_tg !== from.id || task.status !== 'open' || !task.needs_report) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Задача недоступна' });
     await setConv(chatId, { step: 'report', task_id: Number(arg) });
     await tg.call('answerCallbackQuery', { callback_query_id: cb.id });
     return tg.send(chatId, 'Напиши отчёт одним сообщением — что сделано.');

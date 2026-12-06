@@ -29,8 +29,8 @@ module.exports = async (req, res) => {
       if (t.deadline >= todayStart && t.deadline <= dayEnd) {
         await tg.send(
           t.assignee_tg,
-          `<b>Напоминание</b>\n\nСегодня дедлайн: <b>${esc(t.title)}</b>\nДедлайн: ${new Date(t.deadline).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' })}\n\nНе забудь отправить отчёт!`,
-          { reply_markup: { inline_keyboard: [[{ text: 'Отчитаться', callback_data: `report:${t.id}` }]] } }
+          `<b>Напоминание</b>\n\nСегодня дедлайн: <b>${esc(t.title)}</b>\nДедлайн: ${new Date(t.deadline).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' })}\n\n${t.needs_report ? 'Не забудь отправить отчёт!' : 'Отметь выполнение, когда задача будет готова.'}`,
+          { reply_markup: { inline_keyboard: [[{ text: t.needs_report ? 'Отчитаться' : 'Выполнено', callback_data: `${t.needs_report ? 'report' : 'complete'}:${t.id}` }]] } }
         );
         reminded++;
       }

@@ -370,7 +370,8 @@ function demoApi(action, payload = {}) {
   const D = window.__demo;
   if (action === 'state') return { ok:true, me:D.me, members:D.members, plans:D.plans, accrual:D.accrual,
     myTasks:D.myTasks, tasksAll:D.myTasks, recentSales:D.recentSales, monthSalesCount:23, monthSalesSum:41240,
-    piggy:D.piggy, bank:D.bank, bankTx:D.bankTx, myPayouts:D.payouts, pendingPayouts:D.payouts };
+    piggy:D.piggy, bank:D.bank, bankTx:D.bankTx, myPayouts:D.payouts, pendingPayouts:D.payouts,
+    plansSource:D.plansSource||null };
   if (action === 'report_task') { toast('Отчёт отправлен (демо)'); return {ok:true}; }
   if (action === 'set_details') { D.me.bank_details = payload.bank_details; renderAll(); return {ok:true}; }
   if (action === 'record_sale') { toast('Продажа зафиксирована (демо)'); return {ok:true}; }
@@ -378,6 +379,7 @@ function demoApi(action, payload = {}) {
   if (action === 'add_expense' || action === 'piggy_out') { toast('Записано (демо)'); renderAll(); return {ok:true}; }
   if (action === 'update_member') { toast('Сохранено (демо)'); return {ok:true}; }
   if (action === 'update_plan') { toast('Сохранено (демо)'); return {ok:true}; }
+  if (action === 'set_plans_source') { D.plansSource = payload.table||null; toast(payload.table?'Подключено (демо)':'Отключено (демо)'); renderAll(); return {ok:true, changed:1}; }
   if (action === 'mark_paid') { toast('Отмечено (демо)'); return {ok:true}; }
   return { ok:true };
 }
@@ -512,7 +514,7 @@ function renderOwnerZone(isOwner){
         <div class="avatar ${m.role==='owner'?'':'gray'}" style="width:38px;height:38px;font-size:13px">${initials(m.name)}</div>
         <div style="flex:1">
           <div class="title">${esc(m.name)} ${m.role==='owner'?'<span class="chip orange">Владелец</span>':''}</div>
-          <div class="sub faint" style="margin-top:3px">доля ${Number(m.share)}%${m.bank_details?' · реквизиты ✓':' · ⚠️ реквизитов нет'}</div>
+          <div class="sub faint" style="margin-top:3px">доля ${Number(m.share)}%${m.bank_details?' · реквизиты ✓':' · реквизитов нет'}</div>
         </div>
         <div class="sub faint">›</div>
       </div>`).join('')}
@@ -521,7 +523,7 @@ function renderOwnerZone(isOwner){
       <div class="list-item">
         <div style="flex:1">
           <div class="title">${esc((S.members||[]).find(m=>m.tg_id===p.member_tg)?.name||('id'+p.member_tg))}</div>
-          <div class="sub faint" style="margin-top:3px">${esc(p.bank_details)||'⚠️ реквизитов нет'} · ${esc(p.period_start)}—${esc(p.period_end)}</div>
+          <div class="sub faint" style="margin-top:3px">${esc(p.bank_details)||'реквизитов нет'} · ${esc(p.period_start)}—${esc(p.period_end)}</div>
         </div>
         <div style="text-align:right">
           <div class="num acc" style="font-size:15px">${fmt(p.amount)} ₽</div>
@@ -538,7 +540,16 @@ function renderOwnerZone(isOwner){
         </div>
         <div class="num" style="font-size:15px">${fmt(p.price)} ₽</div>
         <div class="sub faint">›</div>
-      </div>`).join('')}`;
+      </div>`).join('')}
+
+    <div class="section-title">Источник тарифов</div>
+    <div class="list-item" onclick="sheetPlanSource()" style="cursor:pointer">
+      <div style="flex:1">
+        <div class="title">${S.plansSource ? `<span style="color:var(--orange)">${esc(S.plansSource)}</span>` : 'Локальные тарифы'}</div>
+        <div class="sub faint" style="margin-top:3px">${S.plansSource ? 'цены подтягиваются из таблицы frccd при каждом открытии CRM' : 'цены задаются здесь; укажи таблицу Supabase, чтобы брать их из проекта frccd'}</div>
+      </div>
+      <div class="sub faint">›</div>
+    </div>`;
 }
 
 /* ================= Хелперы отрисовки ================= */
@@ -595,7 +606,7 @@ function sheetSale(planId){
   const p = planId ? plans.find(x=>x.id===planId) : plans.find(x=>Number(x.price)===Math.max(...plans.map(q=>Number(q.price)))) || plans[0];
   openSheet(`
     <div style="font-size:18px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px">Продана подписка</div>
-    <div class="sub" style="margin-bottom:16px">Бот разложит деньги по долям и уведомит всю команду 🦆</div>
+    <div class="sub" style="margin-bottom:16px">Бот разложит деньги по долям и уведомит всю команду </div>
     <div class="field"><label>Тариф</label>
       <select id="salePlan">${plans.map(q=>`<option value="${q.id}" ${p&&q.id===p.id?'selected':''}>${esc(q.name)} · ${fmt(q.price)} ₽</option>`).join('')}</select>
     </div>
@@ -647,7 +658,7 @@ function sheetNewTask(){
   const members = (S.members||[]).filter(m=>m.role!=='owner' || true);
   openSheet(`
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">Новая задача</div>
-    <div class="sub" style="margin-bottom:14px">Исполнитель получит уведомление в бот 🦆</div>
+    <div class="sub" style="margin-bottom:14px">Исполнитель получит уведомление в бот </div>
     <div class="field"><label>Что сделать</label><input id="ntTitle" placeholder="Например: обзвон 20 лидов"></div>
     <div class="field"><label>Исполнитель</label>
       <select id="ntAssignee"><option value="">— не назначена —</option>
@@ -738,9 +749,9 @@ async function doMember(tgId){
 
 function sheetPlan(id){
   const p = (S.plans||[]).find(x=>x.id===id); if (!p) return;
-  openSheet(`
+    openSheet(`
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">${esc(p.name)}</div>
-    <div class="sub" style="margin-bottom:14px">Цены и вычет в копилку можно менять в любой момент</div>
+    <div class="sub" style="margin-bottom:14px">${S.plansSource ? `Цена синхронизируется из таблицы <b style="color:var(--orange)">${esc(S.plansSource)}</b> — правь её в админке frccd. Здесь — разовый оверрайд.` : 'Цены и вычет в копилку можно менять в любой момент'}</div>
     <div class="field"><label>Название</label><input id="pName" value="${esc(p.name)}"></div>
     <div class="field"><label>Цена, ₽</label><input id="pPrice" type="number" inputmode="decimal" value="${Number(p.price)}"></div>
     <div class="field"><label>В копилку с продажи, ₽</label><input id="pPiggy" type="number" inputmode="decimal" value="${Number(p.piggy_amount)}"></div>
@@ -751,6 +762,25 @@ async function doPlan(id){
   const r = await api('update_plan', { id, name: $('#pName').value.trim(), price: Number($('#pPrice').value), piggy_amount: Number($('#pPiggy').value) });
   if (r.ok){ closeSheet(); toast('Тариф <b>сохранён</b> ✓'); refresh(); }
   else toast(r.error||'Ошибка');
+}
+
+function sheetPlanSource(){
+  openSheet(`
+    <div style="font-size:18px;font-weight:800;margin-bottom:4px">Источник тарифов</div>
+    <div class="sub" style="margin-bottom:14px">Укажи имя таблицы в общей Supabase, где ты меняешь цены в админке frccd (например <b style="color:var(--orange)">plans</b>). CRM сама распознает колонки: название (name/title) и цена (price/cost). Оставь пустым, чтобы вернуться к локальным тарифам.</div>
+    <div class="field"><label>Имя таблицы</label>
+      <input id="srcTable" placeholder="plans" value="${esc(S.plansSource||'')}"></div>
+    <button class="btn" onclick="doPlanSource()">Подключить</button>`);
+}
+
+async function doPlanSource(){
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Проверяю…';
+  const r = await api('set_plans_source', { table: $('#srcTable').value.trim() });
+  if (r.ok){
+    closeSheet();
+    toast(r.changed ? `Подключено — обновлено тарифов: <b>${r.changed}</b>` : 'Источник подключён, цены совпадают');
+    refresh();
+  } else { toast(r.error||'Ошибка'); btn.disabled=false; btn.textContent='Подключить'; }
 }
 
 async function acceptTask(id){

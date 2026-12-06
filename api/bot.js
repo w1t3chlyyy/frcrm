@@ -58,8 +58,8 @@ async function upsertMember(from) {
 
 const mainKeyboard = (role) => ({
   keyboard: [
-    [{ text: '🦆 Открыть CRM', web_app: { url: APP_URL } }, { text: '💰 Продана подписка' }],
-    [{ text: '✅ Мои задачи' }, { text: '📊 Баланс' }],
+    [{ text: 'Открыть CRM', web_app: { url: APP_URL } }, { text: 'Продана подписка' }],
+    [{ text: 'Мои задачи' }, { text: 'Баланс' }],
   ],
   resize_keyboard: true,
 });
@@ -90,12 +90,12 @@ async function createTask({ title, details = '', assigneeTg, deadline, needsRepo
   if (assigneeTg) {
     const assignee = await getMember(assigneeTg);
     if (assignee) {
-      let t = `🦆 <b>Новая задача</b>\n\n<b>${title}</b>`;
+      let t = `<b>Новая задача</b>\n\n<b>${title}</b>`;
       if (details) t += `\n${details}`;
-      if (deadline) t += `\n⏰ Дедлайн: ${new Date(deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+      if (deadline) t += `\nДедлайн: Дедлайн: ${new Date(deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
       if (needsReport) t += `\n\n<i>По выполнению отправь отчёт владельцу (кнопка ниже).</i>`;
       await tg.sendAnimation(assigneeTg, ANIM.tasks, t, {
-        reply_markup: { inline_keyboard: [[{ text: '✅ Отчитаться', callback_data: `report:${task.id}` }]] },
+        reply_markup: { inline_keyboard: [[{ text: 'Отчитаться', callback_data: `report:${task.id}` }]] },
       });
     }
   }
@@ -113,16 +113,16 @@ async function handleStart(msg) {
   let text;
   if (m.role === 'owner') {
     text =
-      `🦆 <b>CRM команды запущена!</b>\n\n` +
+      `<b>CRM команды запущена!</b>\n\n` +
       `Ты владелец. Что умеет бот:\n\n` +
-      `💰 <b>Продана подписка</b> — зафиксировать покупку. Бот разложит деньги (копилка + доли) и уведомит команду.\n` +
-      `✅ <b>Задачи</b> — в мини-аппе создаёшь задачи на день, бот напомнит о дедлайнах.\n` +
-      `📊 <b>Банк</b> — доходы, расходы и копилка. В воскресенье пришлю сводку выплат с реквизитами.\n` +
-      `🤖 <b>/ai + текст</b> — создать задачи обычным языком: «/ai Дарья: обзвон 20 лидов до завтра».\n\n` +
+      `<b>Продана подписка</b> — зафиксировать покупку. Бот разложит деньги (копилка + доли) и уведомит команду.\n` +
+      `<b>Задачи</b> — в мини-аппе создаёшь задачи на день, бот напомнит о дедлайнах.\n` +
+      `<b>Банк</b> — доходы, расходы и копилка. В воскресенье пришлю сводку выплат с реквизитами.\n` +
+      `<b>/ai + текст</b> — создать задачи обычным языком: «/ai Дарья: обзвон 20 лидов до завтра».\n\n` +
       `Доли участников и тарифы настраиваются в мини-аппе → Профиль.`;
   } else {
     text =
-      `🦆 Привет, ${m.name}!\n\n` +
+      `Привет, ${m.name}!\n\n` +
       `Ты в команде. Здесь видно твой баланс, задачи на день и копилку команды.\n` +
       `Не забудь указать <b>реквизиты для выплат</b> в мини-аппе → Профиль.`;
   }
@@ -142,38 +142,38 @@ async function handleMessage(msg) {
   const isOwner = me.role === 'owner';
 
   // Веб-кнопка «Открыть CRM» / «Продана подписка» / «Мои задачи» / «Баланс»
-  if (text === '🦆 Открыть CRM') {
-    return tg.send(chatId, 'Открываю CRM 👇', {
-      reply_markup: { inline_keyboard: [[{ text: '🦆 Открыть CRM', web_app: { url: APP_URL } }]] },
+  if (text === 'Открыть CRM') {
+    return tg.send(chatId, 'Открываю CRM ', {
+      reply_markup: { inline_keyboard: [[{ text: 'Открыть CRM', web_app: { url: APP_URL } }]] },
     });
   }
-  if (text === '💰 Продана подписка') {
+  if (text === 'Продана подписка') {
     if (!isOwner) return tg.send(chatId, 'Фиксирует продажи только владелец.');
     await setConv(chatId, { step: 'sale_plan' });
     return tg.send(chatId, 'Какую подписку продали?', { reply_markup: await salePlansKeyboard() });
   }
-  if (text === '✅ Мои задачи') {
+  if (text === 'Мои задачи') {
     const tasks = await sb.select('tasks', { assignee_tg: `eq.${from.id}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 10 });
-    if (!tasks.length) return tg.sendAnimation(chatId, ANIM.done, 'На сегодня задач нет — отдыхай 🎉');
-    let t = '🦆 <b>Твои задачи</b>\n\n';
+    if (!tasks.length) return tg.sendAnimation(chatId, ANIM.done, 'На сегодня задач нет — отдыхай ');
+    let t = '<b>Твои задачи</b>\n\n';
     for (const task of tasks) {
       const dl = task.deadline ? new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-      t += `• <b>${task.title}</b>\n  ⏰ ${dl} · ${task.status === 'reported' ? 'отчёт отправлен ✓' : 'ждёт отчёта'}\n\n`;
+      t += `• <b>${task.title}</b>\n  Дедлайн: ${dl} · ${task.status === 'reported' ? 'отчёт отправлен ✓' : 'ждёт отчёта'}\n\n`;
     }
     return tg.sendAnimation(chatId, ANIM.tasks, t, {
       reply_markup: { inline_keyboard: tasks.map((task) => [[{ text: `Отчитаться: ${task.title}`, callback_data: `report:${task.id}` }]]) },
     });
   }
-  if (text === '📊 Баланс') {
+  if (text === 'Баланс') {
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     const now = new Date().toISOString();
     const accrual = await finance.memberAccrual(from.id, weekAgo, now);
     const piggy = await finance.piggyBalance();
-    let t = `🦆 <b>Твой баланс за 7 дней</b>\n\n`;
+    let t = `<b>Твой баланс за 7 дней</b>\n\n`;
     t += `Продаж: <b>${accrual.sales}</b>\nНачислено: <b>+${finance.fmt(accrual.earned)} ₽</b>\n`;
     if (accrual.spent) t += `Расходы на тебя: <b>−${finance.fmt(accrual.spent)} ₽</b>\n`;
     t += `К выплате: <b>${finance.fmt(accrual.total)} ₽</b>\n\nКопилка команды: <b>${finance.fmt(piggy)} ₽</b>`;
-    if (!me.bank_details) t += `\n\n⚠️ Реквизиты не указаны — добавь в мини-аппе → Профиль`;
+    if (!me.bank_details) t += `\n\nРеквизиты не указаны — добавь в мини-аппе → Профиль`;
     return tg.sendAnimation(chatId, ANIM.bank, t);
   }
 
@@ -200,7 +200,7 @@ async function handleMessage(msg) {
       }
     }
     const task = await createTask({ title, assigneeTg, deadline, createdBy: from.id });
-    return tg.send(chatId, `✅ Задача #${task.id} создана${assigneeTg ? ' и отправлена исполнителю' : ''}.`);
+    return tg.send(chatId, `Задача #${task.id} создана${assigneeTg ? ' и отправлена исполнителю' : ''}.`);
   }
 
   if (isOwner && text.startsWith('/выплачено ')) {
@@ -210,13 +210,13 @@ async function handleMessage(msg) {
     const pending = await sb.select('payouts', { member_tg: `eq.${target.tg_id}`, status: 'eq.pending', order: 'period_end.desc', limit: 1 });
     if (!pending.length) return tg.send(chatId, `У ${target.name} нет ожидающих выплат.`);
     await sb.update('payouts', { status: 'paid', paid_at: new Date().toISOString() }, { id: `eq.${pending[0].id}` });
-    await tg.send(target.tg_id, `💸 Выплата отправлена: <b>${finance.fmt(pending[0].amount)} ₽</b> за период ${pending[0].period_start} — ${pending[0].period_end}. Проверь счёт!`);
-    return tg.send(chatId, `✅ Выплата ${finance.fmt(pending[0].amount)} ₽ для ${target.name} отмечена.`);
+    await tg.send(target.tg_id, `Выплата отправлена: <b>${finance.fmt(pending[0].amount)} ₽</b> за период ${pending[0].period_start} — ${pending[0].period_end}. Проверь счёт!`);
+    return tg.send(chatId, `Выплата ${finance.fmt(pending[0].amount)} ₽ для ${target.name} отмечена.`);
   }
 
   if (isOwner && text.startsWith('/ai ')) {
     const prompt = text.slice('/ai '.length);
-    await tg.send(chatId, '🤖 Думаю…');
+    await tg.send(chatId, 'Думаю…');
     const members = await getMembers(false);
     const names = members.map((m) => m.name);
     if (/задач|созда/i.test(prompt) || names.some((n) => n && prompt.includes(n))) {
@@ -239,19 +239,36 @@ async function handleMessage(msg) {
           });
           created++;
         }
-        return tg.send(chatId, `🤖 Создал задач: <b>${created}</b>. Уведомления отправлены.`);
+        return tg.send(chatId, `Создал задач: <b>${created}</b>. Уведомления отправлены.`);
       }
     }
     const answer = await gemini.ask(prompt, {
       system: 'Ты помощник внутри CRM-бота команды по подпискам. Отвечай кратко и по делу на русском.',
     });
-    return tg.send(chatId, answer ? `🤖 ${answer}` : '🤖 GEMINI_API_KEY не настроен — добавь ключ в настройках Vercel.');
+    return tg.send(chatId, answer ? `${answer}` : 'GEMINI_API_KEY не настроен — добавь ключ в настройках Vercel.');
+  }
+
+  // Короткая запись денег: «+899р» — доход, «-1500 руб» — расход
+  const money = text.match(/^([+-])\s?(\d[\d\s]*)(?:[.,](\d{1,2}))?\s*(?:р|руб|рубл\w*|₽|rub)?\s*$/i);
+  if (money) {
+    if (!isOwner) return tg.send(chatId, 'Финансы записывает владелец.');
+    const amount = Number(money[2].replace(/\s/g, '') + (money[3] ? '.' + money[3] : ''));
+    if (!isFinite(amount) || amount <= 0) return tg.send(chatId, 'Не понял сумму. Пример: <b>+899р</b>');
+    const isIncome = money[1] === '+';
+    await sb.insert('bank_tx', [{
+      type: isIncome ? 'income' : 'expense',
+      amount,
+      title: isIncome ? 'Доход вручную' : 'Расход вручную',
+      created_by: from.id,
+    }]);
+    const bank = await finance.bankBalance();
+    return tg.send(chatId, `${isIncome ? 'Доход' : 'Расход'} <b>${finance.fmt(amount)} ₽</b> записан в банк.\nОбщий банк: <b>${finance.fmt(bank)} ₽</b>`);
   }
 
   return tg.send(
     chatId,
-    `Не понял 🤔 Основное — в CRM (кнопка «Открыть CRM»).\n` +
-      (isOwner ? `Команды: /задача, /выплачено, /ai — или просто напиши «/ai создай задачи: …»` : `Кнопки внизу: задачи и баланс.`)
+    `Не понял. Основное — в CRM (кнопка «Открыть CRM»).` +
+      (isOwner ? `\nКоманды: /задача, /выплачено, /ai — деньги: «+899р» или «-1500 руб».` : `\nКнопки внизу: задачи и баланс.`)
   );
 }
 
@@ -274,7 +291,7 @@ async function handleConversation(msg, conv) {
     }
     await setConv(chatId, null);
     const { sale } = await recordSaleAndNotify({ plan: plans[0], buyer: text, createdBy: from.id, source: 'bot' });
-    return tg.send(chatId, `✅ Продажа зафиксирована (#${sale.id}). Команда уведомлена, деньги разложены.`);
+    return tg.send(chatId, `Продажа зафиксирована (#${sale.id}). Команда уведомлена, деньги разложены.`);
   }
 
   if (conv.step === 'report') {
@@ -286,8 +303,8 @@ async function handleConversation(msg, conv) {
     await sb.update('tasks', { status: 'reported', report_text: text, reported_at: new Date().toISOString() }, { id: `eq.${task.id}` });
     await setConv(chatId, null);
     const owner = await ownerId();
-    let t = `🦆 <b>Отчёт по задаче #${task.id}</b>\n\n<b>${task.title}</b>\nОт: ${msg.from.first_name || msg.from.username}\n\n${text}`;
-    await tg.send(owner, t, { reply_markup: { inline_keyboard: [[{ text: '✅ Принять', callback_data: `accept:${task.id}` }]] } });
+    let t = `<b>Отчёт по задаче #${task.id}</b>\n\n<b>${task.title}</b>\nОт: ${msg.from.first_name || msg.from.username}\n\n${text}`;
+    await tg.send(owner, t, { reply_markup: { inline_keyboard: [[{ text: 'Принять', callback_data: `accept:${task.id}` }]] } });
     return tg.send(chatId, 'Отчёт отправлен владельцу ✓');
   }
 
@@ -322,7 +339,7 @@ async function handleCallback(cb) {
     const task = (await sb.select('tasks', { id: `eq.${arg}`, limit: 1 }))[0];
     await tg.call('answerCallbackQuery', { callback_query_id: cb.id });
     if (task?.assignee_tg) {
-      await tg.sendAnimation(task.assignee_tg, ANIM.done, `🦆 Задача <b>${task.title}</b> принята владельцем. Красиво!`);
+      await tg.sendAnimation(task.assignee_tg, ANIM.done, `Задача <b>${task.title}</b> принята владельцем. Красиво!`);
     }
     return tg.send(chatId, `Задача #${arg} принята ✓`);
   }

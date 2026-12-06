@@ -26,8 +26,8 @@ module.exports = async (req, res) => {
       if (t.deadline > todayStart && t.deadline <= dayEnd) {
         await tg.send(
           t.assignee_tg,
-          `🦆 <b>Напоминание</b>\n\nСегодня дедлайн: <b>${t.title}</b>\n⏰ ${new Date(t.deadline).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit' })}\n\nНе забудь отправить отчёт!`,
-          { reply_markup: { inline_keyboard: [[{ text: '✅ Отчитаться', callback_data: `report:${t.id}` }]] } }
+          `<b>Напоминание</b>\n\nСегодня дедлайн: <b>${t.title}</b>\nДедлайн: ${new Date(t.deadline).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit' })}\n\nНе забудь отправить отчёт!`,
+          { reply_markup: { inline_keyboard: [[{ text: 'Отчитаться', callback_data: `report:${t.id}` }]] } }
         );
         reminded++;
       }
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     if (owner) {
       const overdue = tasks.filter((t) => t.deadline && t.deadline < todayStart);
       if (overdue.length) {
-        let t = `⏰ <b>Просроченные задачи</b>\n\n`;
+        let t = `Дедлайн: <b>Просроченные задачи</b>\n\n`;
         for (const task of overdue) {
           const assignee = (await sb.select('members', { tg_id: `eq.${task.assignee_tg}`, limit: 1 }))[0];
           t += `• <b>${task.title}</b> — ${assignee?.name || 'не назначен'} (дедлайн ${new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})\n`;

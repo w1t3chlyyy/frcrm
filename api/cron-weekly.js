@@ -29,14 +29,14 @@ module.exports = async (req, res) => {
     const periodStart = from.toISOString().slice(0, 10);
     const periodEnd = to.toISOString().slice(0, 10);
 
-    let msg = `🦆 <b>Воскресная сводка выплат</b>\n<i>${periodStart} — ${periodEnd}</i>\n\n`;
+    let msg = `<b>Воскресная сводка выплат</b>\n<i>${periodStart} — ${periodEnd}</i>\n\n`;
     const stats = [];
     const payoutsCreated = [];
 
     for (const m of workers) {
       const a = await finance.memberAccrual(m.tg_id, fromIso, toIso);
       if (a.sales === 0 && a.total === 0) {
-        msg += `👤 <b>${m.name}</b> — нет начислений за неделю\n`;
+        msg += `<b>${m.name}</b> — нет начислений за неделю\n`;
         continue;
       }
       // Записываем выплату в статусе "ожидает перевода"
@@ -51,20 +51,20 @@ module.exports = async (req, res) => {
       ]);
       payoutsCreated.push(payout);
 
-      msg += `👤 <b>${m.name}</b>\n`;
+      msg += `<b>${m.name}</b>\n`;
       msg += `   Продаж: ${a.sales} · Начислено: ${finance.fmt(a.earned)} ₽\n`;
       if (a.spent) msg += `   Расходы на него: −${finance.fmt(a.spent)} ₽\n`;
-      msg += `   💸 <b>К выплате: ${finance.fmt(a.total)} ₽</b>\n`;
-      msg += `   💳 ${m.bank_details || '⚠️ реквизиты НЕ указаны — запроси в личке'}\n\n`;
+      msg += `   <b>К выплате: ${finance.fmt(a.total)} ₽</b>\n`;
+      msg += `   Реквизиты: ${m.bank_details || 'реквизиты НЕ указаны — запроси в личке'}\n\n`;
       stats.push(`${m.name}: продаж ${a.sales}, начислено ${a.earned} ₽`);
 
       // Участнику — его сумма
-      await tg.send(m.tg_id, `🦆 <b>Итог недели</b> (${periodStart} — ${periodEnd})\n\nТвоя выплата: <b>${finance.fmt(a.total)} ₽</b>\nРеквизиты отправлены владельцу. Перевод — вручную.`);
+      await tg.send(m.tg_id, `<b>Итог недели</b> (${periodStart} — ${periodEnd})\n\nТвоя выплата: <b>${finance.fmt(a.total)} ₽</b>\nРеквизиты отправлены владельцу. Перевод — вручную.`);
     }
 
     const piggy = await finance.piggyBalance();
     const bank = await finance.bankBalance();
-    msg += `🏦 Копилка: <b>${finance.fmt(piggy)} ₽</b>\n💵 Банк общий: <b>${finance.fmt(bank)} ₽</b>\n\n`;
+    msg += `Копилка: <b>${finance.fmt(piggy)} ₽</b>\nБанк общий: <b>${finance.fmt(bank)} ₽</b>\n\n`;
 
     // Gemini-инсайты
     if (stats.length && process.env.GEMINI_API_KEY) {
@@ -72,7 +72,7 @@ module.exports = async (req, res) => {
         const insight = await gemini.weekInsights(
           `Неделя ${periodStart}-${periodEnd}. Команда подписок. ${stats.join('; ')}. Копилка ${piggy} ₽, банк ${bank} ₽.`
         );
-        if (insight) msg += `🤖 <b>Анализ недели</b>\n${insight}\n`;
+        if (insight) msg += `<b>Анализ недели</b>\n${insight}\n`;
       } catch (e) {
         console.error('gemini insight failed:', e.message);
       }

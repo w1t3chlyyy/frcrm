@@ -28,6 +28,8 @@ module.exports = async (req, res) => {
     switch (action) {
       // ---------- Данные для всего мини-аппа ----------
       case 'state': {
+        // Цены тарифов подтягиваются из таблицы проекта frccd (если настроен источник)
+        require('../lib/plans-sync').syncPlans().catch(() => {});
         const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
         const accrual = await finance.memberAccrual(tgId, weekAgo, new Date().toISOString());
         const myTasks = await sb.select('tasks', { assignee_tg: `eq.${tgId}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 20 });
@@ -42,9 +44,11 @@ module.exports = async (req, res) => {
         const bankTx = await sb.select('bank_tx', { order: 'created_at.desc', limit: 30 });
         const myPayouts = await sb.select('payouts', { member_tg: `eq.${tgId}`, order: 'period_end.desc', limit: 5 });
         const pendingPayouts = isOwner ? await sb.select('payouts', { status: 'eq.pending', order: 'period_end.desc' }) : undefined;
+        const source = isOwner ? await require('../lib/plans-sync').getSource().catch(() => ({})) : {};
         return res.json({
           ok: true,
           me, members, plans,
+          plansSource: source.table || null,
           accrual, myTasks, tasksAll,
           recentSales, monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
           piggy, bank, bankTx, myPayouts, pendingPayouts,
@@ -63,8 +67,8 @@ module.exports = async (req, res) => {
         const owner = await ownerId();
         await require('../lib/telegram').send(
           owner,
-          `🦆 <b>Отчёт по задаче #${task.id}</b>\n\n<b>${task.title}</b>\nОт: ${me.name}\n\n${payload.text}`,
-          { reply_markup: { inline_keyboard: [[{ text: '✅ Принять', callback_data: `accept:${task.id}` }]] } }
+          `<b>Отчёт по задаче #${task.id}</b>\n\n<b>${task.title}</b>\nОт: ${me.name}\n\n${payload.text}`,
+          { reply_markup: { inline_keyboard: [[{ text: 'Принять', callback_data: `accept:${task.id}` }]] } }
         );
         return res.json({ ok: true });
       }
@@ -136,11 +140,24 @@ module.exports = async (req, res) => {
         await sb.update('plans', patch, { id: `eq.${payload.id}` });
         return res.json({ ok: true });
       }
+      case 'set_plans_source': {
+        await owners();
+        const table = String(payload.table || '').trim();
+        if (table) {
+          const rows = await sb.select(table, { limit: 1 });
+          if (!Array.isArray(rows)) throw new Error('Таблица не найдена в Supabase');
+          await sb.insert('settings', [{ key: 'plans_source', value: { table } }], true);
+        } else {
+          await sb.remove('settings', { key: 'eq.plans_source' });
+        }
+        const changed = table ? await require('../lib/plans-sync').syncPlans() : null;
+        return res.json({ ok: true, changed: changed ? changed.changed : 0 });
+      }
       case 'mark_paid': {
         await owners();
         await sb.update('payouts', { status: 'paid', paid_at: new Date().toISOString() }, { id: `eq.${payload.payout_id}` });
         const payout = (await sb.select('payouts', { id: `eq.${payload.payout_id}`, limit: 1 }))[0];
-        if (payout) await require('../lib/telegram').send(payout.member_tg, `💸 Выплата отправлена: <b>${finance.fmt(payout.amount)} ₽</b>. Проверь счёт!`);
+        if (payout) await require('../lib/telegram').send(payout.member_tg, `Выплата отправлена: <b>${finance.fmt(payout.amount)} ₽</b>. Проверь счёт!`);
         return res.json({ ok: true });
       }
 

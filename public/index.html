@@ -172,14 +172,14 @@
   .seg button{flex:1;padding:8px;border:none;border-radius:999px;background:none;color:var(--text2);
     font-size:13px;font-weight:650;font-family:var(--font);cursor:pointer;transition:all .2s}
   .seg button.on{background:var(--glass-strong);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-  .demo-badge{display:none;text-align:center;font-size:11px;color:var(--text3);padding:6px}
-  .demo-badge.on{display:block}
+  .join-gate{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);padding:32px 24px;text-align:center}
+  .join-gate.on{display:block}
   @media (max-width:380px){.duck{width:98px;height:98px}.grid3{gap:8px}}
 </style>
 </head>
 <body>
 <div class="ambient"></div>
-<div class="demo-badge" id="demoBadge">демо-режим — данные примерные, без подключения к Supabase</div>
+<div class="join-gate" id="joinGate"></div>
 <div class="app">
 
   <!-- ================= ГЛАВНАЯ ================= -->
@@ -348,8 +348,7 @@ function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheetBg').classLis
 function closeSheet(){ $('#sheetBg').classList.remove('on'); $('#sheet').classList.remove('on'); }
 $('#sheetBg').onclick = closeSheet;
 
-/* ================= API + демо-режим ================= */
-let DEMO = false;
+/* ================= API ================= */
 async function api(action, payload = {}) {
   try {
     const res = await fetch('/api/miniapp', {
@@ -358,71 +357,35 @@ async function api(action, payload = {}) {
       body: JSON.stringify({ action, payload }),
     });
     const json = await res.json();
-    if (json.ok === false) throw new Error(json.error);
+    if (json.ok === false) return { ok: false, error: json.error || 'Ошибка' };
     return json;
   } catch (e) {
-    if (!DEMO) { DEMO = true; $('#demoBadge').classList.add('on'); }
-    return demoApi(action, payload);
+    return { ok: false, error: 'Нет связи с сервером' };
   }
 }
 
-function demoApi(action, payload = {}) {
-  const D = window.__demo;
-  if (action === 'state') return { ok:true, me:D.me, members:D.members, plans:D.plans, accrual:D.accrual,
-    myTasks:D.myTasks, tasksAll:D.myTasks, recentSales:D.recentSales, monthSalesCount:23, monthSalesSum:41240,
-    piggy:D.piggy, bank:D.bank, bankTx:D.bankTx, myPayouts:D.payouts, pendingPayouts:D.payouts,
-    plansSource:D.plansSource||null };
-  if (action === 'report_task') { toast('Отчёт отправлен (демо)'); return {ok:true}; }
-  if (action === 'set_details') { D.me.bank_details = payload.bank_details; renderAll(); return {ok:true}; }
-  if (action === 'record_sale') { toast('Продажа зафиксирована (демо)'); return {ok:true}; }
-  if (action === 'create_task') { toast('Задача создана (демо)'); return {ok:true}; }
-  if (action === 'add_expense' || action === 'piggy_out') { toast('Записано (демо)'); renderAll(); return {ok:true}; }
-  if (action === 'update_member') { toast('Сохранено (демо)'); return {ok:true}; }
-  if (action === 'update_plan') { toast('Сохранено (демо)'); return {ok:true}; }
-  if (action === 'set_plans_source') { D.plansSource = payload.table||null; toast(payload.table?'Подключено (демо)':'Отключено (демо)'); renderAll(); return {ok:true, changed:1}; }
-  if (action === 'mark_paid') { toast('Отмечено (демо)'); return {ok:true}; }
-  return { ok:true };
-}
-
-window.__demo = {
-  me: { tg_id: 1, name: 'Артём', username: 'artem_geb', role: 'owner', share: 50, bank_details: 'Тинькофф · 2200 15·· ··71' },
-  members: [
-    { tg_id: 1, name: 'Артём', username: 'artem_geb', role: 'owner', share: 50, bank_details: 'Тинькофф · 2200 15·· ··71', is_active: true },
-    { tg_id: 2, name: 'Дарья Соколова', username: 'darya_s', role: 'member', share: 25, bank_details: 'Сбер · 4276 ···· 8842', is_active: true },
-    { tg_id: 3, name: 'Максим Крылов', username: 'maxk', role: 'member', share: 25, bank_details: 'Тинькофф · 5536 ···· 1374', is_active: true },
-  ],
-  plans: [
-    { id: 1, name: 'Подписка Start', price: 990, piggy_amount: 100 },
-    { id: 2, name: 'Подписка Pro', price: 1990, piggy_amount: 200 },
-    { id: 3, name: 'Подписка Premium', price: 3150, piggy_amount: 300 },
-  ],
-  accrual: { earned: 4275, spent: 0, total: 4275, sales: 3 },
-  myTasks: [
-    { id: 1, title: 'Обзвон лидов × 20', details: '', deadline: new Date(Date.now()+6*3600e3).toISOString(), status: 'open', needs_report: true },
-    { id: 2, title: 'Отчёт по конверсии за вчерашний день', details: '', deadline: new Date(Date.now()+2*86400e3).toISOString(), status: 'reported', needs_report: true },
-  ],
-  recentSales: [
-    { id: 101, plan_name: 'Подписка Premium', buyer_name: 'Игорь В.', amount: 3150, created_at: new Date(Date.now()-3600e3).toISOString() },
-    { id: 100, plan_name: 'Подписка Pro', buyer_name: 'Ольга М.', amount: 1990, created_at: new Date(Date.now()-86400e3).toISOString() },
-    { id: 99, plan_name: 'Подписка Start', buyer_name: 'Никита Р.', amount: 990, created_at: new Date(Date.now()-3*86400e3).toISOString() },
-  ],
-  piggy: 9300, bank: 38450,
-  bankTx: [
-    { id: 1, type: 'income', amount: 3150, title: 'Подписка Premium — Игорь В.', created_at: new Date(Date.now()-3600e3).toISOString() },
-    { id: 2, type: 'piggy_in', amount: 300, title: 'Копилка: вычет с Premium', created_at: new Date(Date.now()-3600e3).toISOString() },
-    { id: 3, type: 'piggy_out', amount: 5000, title: 'Закуп креативов для рекламы', created_at: new Date(Date.now()-2*86400e3).toISOString() },
-    { id: 4, type: 'income', amount: 1990, title: 'Подписка Pro — Ольга М.', created_at: new Date(Date.now()-86400e3).toISOString() },
-    { id: 5, type: 'expense', amount: 1130, title: 'Домен и сервис рассылки', member_tg: 2, created_at: new Date(Date.now()-2*86400e3).toISOString() },
-  ],
-  payouts: [
-    { id: 1, member_tg: 2, amount: 2850, period_start: '24.11', period_end: '30.11', status: 'pending', bank_details: 'Сбер · 4276 ···· 8842' },
-  ],
-};
 /* ================= СОСТОЯНИЕ ================= */
 let S = null;
 
-async function refresh(){ const r = await api('state'); S = r; renderAll(); }
+async function refresh(){
+  const r = await api('state');
+  if (r.needs_registration) return showJoinGate();
+  if (r.ok === false) return toast(r.error || 'Ошибка загрузки');
+  S = r; renderAll();
+}
 window.refresh = refresh;
+
+// Тебя нет в команде — просим пригласительную ссылку
+function showJoinGate(){
+  $('#joinGate').innerHTML = `
+    <div style="margin-top:16vh">
+      <img class="duck" src="animations/duck_1.webp" style="width:120px;height:120px;margin:0 auto 10px" alt="">
+      <div style="font-size:20px;font-weight:800">Тебя нет в команде</div>
+      <div class="sub" style="margin:12px 0 22px">Попроси у владельца пригласительную ссылку (он создаёт их в CRM → Профиль), открой её и нажми «Start» — бот добавит тебя автоматически.</div>
+      <button class="btn ghost" onclick="location.reload()">Обновить</button>
+    </div>`;
+  $('#joinGate').classList.add('on');
+}
 
 function renderAll(){
   if (!S) return;
@@ -430,7 +393,6 @@ function renderAll(){
   const isOwner = me.role === 'owner';
   $('#hello').textContent = `Привет, ${me.name.split(' ')[0]}`;
   $('#myAvatar').textContent = initials(me.name);
-  $('#demoBadge').textContent = isOwner ? 'демо-режим (владелец) — данные примерные' : 'демо-режим — данные примерные';
 
   // ---- Главная ----
   $('#weekTotal').textContent = `${fmt(S.accrual.total)} ₽`;
@@ -549,7 +511,19 @@ function renderOwnerZone(isOwner){
         <div class="sub faint" style="margin-top:3px">${S.plansSource ? 'цены подтягиваются из таблицы frccd при каждом открытии CRM' : 'цены задаются здесь; укажи таблицу Supabase, чтобы брать их из проекта frccd'}</div>
       </div>
       <div class="sub faint">›</div>
-    </div>`;
+    </div>
+
+    <div class="section-title">Пригласительные ссылки</div>
+    <button class="btn ghost" style="width:100%;padding:12px;font-size:13.5px" onclick="sheetInviteNew()">+ Создать ссылку</button>
+    ${(S.invites||[]).map(v=>`
+      <div class="list-item" style="flex-wrap:wrap">
+        <div style="flex:1;min-width:100%">
+          <div class="title" style="font-size:14px">t.me/${esc(S.botUsername||'<бот>')}?start=${esc(v.code)}</div>
+          <div class="sub faint" style="margin-top:3px">вступило ${v.uses||0} из ${v.max_uses}${v.active?'':' · <span style="color:var(--orange)">отключена</span>'}</div>
+        </div>
+        <button class="btn ghost small" style="padding:6px 10px;font-size:11.5px" onclick="copyInvite('${esc(v.code)}')">Копировать</button>
+        <button class="btn ghost small" style="padding:6px 10px;font-size:11.5px" onclick="toggleInvite('${esc(v.code)}', ${!v.active})">${v.active?'Выключить':'Включить'}</button>
+      </div>`).join('') || '<div class="sub faint" style="padding:6px 2px">Пока нет ссылок. Создай — и отправь новому участнику: он откроет её, нажмёт Start и попадёт в команду.</div>'}`;
 }
 
 /* ================= Хелперы отрисовки ================= */
@@ -642,7 +616,7 @@ function sheetReport(taskId, title){
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">Отчёт по задаче</div>
     <div class="sub" style="margin-bottom:14px">${esc(title)}</div>
     <div class="field"><label>Что сделано</label>
-      <textarea id="reportText" rows="4" placeholder="Например: обзвонил 20 лидов, 3 согласовали демо…"></textarea></div>
+      <textarea id="reportText" rows="4" placeholder="Например: обзвонил 20 лидов, 3 согласовали встречу…"></textarea></div>
     <button class="btn" onclick="doReport(${taskId})">Отправить владельцу</button>`);
 }
 
@@ -781,6 +755,33 @@ async function doPlanSource(){
     toast(r.changed ? `Подключено — обновлено тарифов: <b>${r.changed}</b>` : 'Источник подключён, цены совпадают');
     refresh();
   } else { toast(r.error||'Ошибка'); btn.disabled=false; btn.textContent='Подключить'; }
+}
+
+function sheetInviteNew(){
+  openSheet(`
+    <div style="font-size:18px;font-weight:800;margin-bottom:4px">Пригласительная ссылка</div>
+    <div class="sub" style="margin-bottom:14px">Отправь ссылку человеку — он откроет её в Telegram, нажмёт «Start» и попадёт в команду автоматически.</div>
+    <div class="field"><label>Сколько людей может вступить по ней</label>
+      <input id="invMax" type="number" inputmode="numeric" value="1"></div>
+    <button class="btn" onclick="doInviteNew()">Создать</button>`);
+}
+
+async function doInviteNew(){
+  const r = await api('create_invite', { max_uses: Number($('#invMax').value)||1 });
+  if (r.ok){ closeSheet(); toast('Ссылка <b>создана</b> ✓'); refresh(); }
+  else toast(r.error||'Ошибка');
+}
+
+async function copyInvite(code){
+  const url = `https://t.me/${S.botUsername||''}?start=${code}`;
+  try { await navigator.clipboard.writeText(url); toast('Ссылка <b>скопирована</b> ✓'); }
+  catch { openSheet(`<div style="font-size:18px;font-weight:800;margin-bottom:10px">Скопируй вручную</div><div class="field"><input value="${url}" readonly></div>`); }
+}
+
+async function toggleInvite(code, active){
+  const r = await api('toggle_invite', { code, active });
+  if (r.ok){ toast(active?'Ссылка <b>включена</b>':'Ссылка <b>отключена</b>'); refresh(); }
+  else toast(r.error||'Ошибка');
 }
 
 async function acceptTask(id){

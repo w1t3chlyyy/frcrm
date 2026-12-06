@@ -5,6 +5,18 @@ const finance = require('../lib/finance');
 const { validateInitData } = require('../lib/miniapp-auth');
 const { createTask, recordSaleAndNotify, ownerId, getMember } = require('./bot');
 
+// Имя бота для пригласительных ссылок (спрашиваем Telegram, кэшируем в crm_settings)
+async function botUsername() {
+  const rows = await sb.select('crm_settings', { key: 'eq.bot_username', limit: 1 });
+  if (rows[0]?.value?.username) return rows[0].value.username;
+  const info = await require('../lib/telegram').call('getMe');
+  if (info?.username) {
+    await sb.insert('crm_settings', [{ key: 'bot_username', value: { username: info.username } }], true);
+    return info.username;
+  }
+  return null;
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -24,7 +36,6 @@ module.exports = async (req, res) => {
     const owners = async () => {
       if (!isOwner) throw new Error('Только для владельца');
     };
-
     switch (action) {
       // ---------- Данные для всего мини-аппа ----------
       case 'state': {
@@ -45,10 +56,15 @@ module.exports = async (req, res) => {
         const myPayouts = await sb.select('payouts', { member_tg: `eq.${tgId}`, order: 'period_end.desc', limit: 5 });
         const pendingPayouts = isOwner ? await sb.select('payouts', { status: 'eq.pending', order: 'period_end.desc' }) : undefined;
         const source = isOwner ? await require('../lib/plans-sync').getSource().catch(() => ({})) : {};
+        const invites = isOwner
+          ? (await sb.select('crm_settings', { key: 'like.invite:*', order: 'key.asc' })).map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }))
+          : undefined;
+        const botUsername = isOwner ? await botUsername().catch(() => null) : null;
         return res.json({
           ok: true,
           me, members, plans,
           plansSource: source.table || null,
+          invites, botUsername,
           accrual, myTasks, tasksAll,
           recentSales, monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
           piggy, bank, bankTx, myPayouts, pendingPayouts,
@@ -152,6 +168,27 @@ module.exports = async (req, res) => {
         }
         const changed = table ? await require('../lib/plans-sync').syncPlans() : null;
         return res.json({ ok: true, changed: changed ? changed.changed : 0 });
+      }
+
+      // ---------- Владелец: пригласительные ссылки ----------
+      case 'create_invite': {
+        await owners();
+        const code = require('crypto').randomBytes(4).toString('hex').toUpperCase();
+        await sb.insert('crm_settings', [{ key: `invite:${code}`, value: {
+          max_uses: Math.max(1, Math.min(50, Number(payload.max_uses) || 1)),
+          uses: 0,
+          active: true,
+          created_at: new Date().toISOString(),
+        } }]);
+        return res.json({ ok: true, code });
+      }
+      case 'toggle_invite': {
+        await owners();
+        const key = `invite:${String(payload.code || '').toUpperCase()}`;
+        const rows = await sb.select('crm_settings', { key: `eq.${key}`, limit: 1 });
+        if (!rows.length) return res.json({ ok: false, error: 'Ссылка не найдена' });
+        await sb.insert('crm_settings', [{ key, value: { ...rows[0].value, active: !!payload.active } }], true);
+        return res.json({ ok: true });
       }
       case 'mark_paid': {
         await owners();

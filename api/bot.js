@@ -393,7 +393,7 @@ async function handleCallback(cb) {
 }
 
 // ===== Vercel handler =====
-module.exports = async (req, res) => {
+async function botHandler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   // Защита вебхука
   const secret = process.env.WEBHOOK_SECRET;
@@ -419,4 +419,8 @@ module.exports = async (req, res) => {
       }
     } catch {}
   }
-};
+}
+
+// Хелперы нужны мини-аппу (api/miniapp.js) и cron-функциям
+module.exports = botHandler;
+Object.assign(module.exports, { createTask, recordSaleAndNotify, ownerId, getMember, getMembers, consumeInvite });

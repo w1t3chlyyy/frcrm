@@ -194,12 +194,11 @@
 
     <div class="glass hero-card card" style="padding:20px 20px 18px">
       <div class="row spread">
-        <div>
+        <div style="flex:1">
           <div class="overline" style="color:rgba(255,180,80,.75)">К выплате за неделю</div>
           <div class="num acc" style="font-size:38px;line-height:1.1;margin-top:6px" id="weekTotal">— ₽</div>
           <div class="sub" style="margin-top:7px" id="weekDetail">—</div>
         </div>
-        <img class="duck" id="duckHome" src="animations/duck_1.webp" alt="">
       </div>
     </div>
 
@@ -247,7 +246,7 @@
           <div class="num acc" style="font-size:34px;margin-top:6px" id="piggyBank">—</div>
           <div class="sub" style="margin-top:6px" id="bankTotal">Общий банк: —</div>
         </div>
-        <img class="duck sm" src="animations/duck_3.webp" alt="">
+        <video class="duck sm" autoplay muted loop playsinline src="animations/anim_1.webm" alt=""></video>
       </div>
     </div>
 
@@ -272,7 +271,7 @@
     </div>
     <div id="tasksList"></div>
     <div id="tasksEmpty" style="display:none" class="center" >
-      <img class="duck" style="margin:26px auto 8px" src="animations/duck_5.webp" alt="">
+      <video class="duck" autoplay muted loop playsinline src="animations/anim_5.webm" style="margin:26px auto 8px" alt=""></video>
       <div style="font-weight:750;font-size:16px;margin-top:4px">Задач нет</div>
       <div class="sub" style="margin-top:5px;max-width:240px;margin-inline:auto">На сегодня всё свободно. Отдыхай — новые задачи придут уведомлением.</div>
     </div>
@@ -282,7 +281,7 @@
   <section class="view" id="v-profile">
     <div class="glass card" style="margin-top:14px;padding:22px 18px">
       <div class="row">
-        <img class="duck sm" src="animations/duck_4.webp" style="margin-left:-10px" alt="">
+        <video class="duck sm" autoplay muted loop playsinline src="animations/anim_4.webm" style="margin-left:-10px" alt=""></video>
         <div style="flex:1">
           <div style="font-size:19px;font-weight:800;letter-spacing:-.02em" id="profName">—</div>
           <div class="sub" id="profUser" style="margin-top:3px">@—</div>
@@ -379,7 +378,7 @@ window.refresh = refresh;
 function showJoinGate(){
   $('#joinGate').innerHTML = `
     <div style="margin-top:16vh">
-      <img class="duck" src="animations/duck_1.webp" style="width:120px;height:120px;margin:0 auto 10px" alt="">
+      <video class="duck" autoplay muted loop playsinline src="animations/anim_2.webm" style="width:120px;height:120px;margin:0 auto 10px" alt=""></video>
       <div style="font-size:20px;font-weight:800">Тебя нет в команде</div>
       <div class="sub" style="margin:12px 0 22px">Попроси у владельца пригласительную ссылку (он создаёт их в CRM → Профиль), открой её и нажми «Start» — бот добавит тебя автоматически.</div>
       <button class="btn ghost" onclick="location.reload()">Обновить</button>
@@ -601,7 +600,7 @@ async function doSale(){
     const profit = (r.profits||[]).find(p=>p.tg_id===S.me.tg_id);
     openSheet(`
       <div class="center" style="padding:6px 0 2px">
-        <img class="duck" style="margin:0 auto" src="animations/duck_2.webp" alt="">
+        <video class="duck" autoplay muted loop playsinline src="animations/anim_3.webm" style="margin:0 auto" alt=""></video>
         <div style="font-size:19px;font-weight:800;margin-top:6px">Подписка продана!</div>
         <div class="sub" style="margin:8px auto 0;max-width:280px">Команда уведомлена${profit?`, твоя доля: <b style="color:var(--orange)">+${fmt(profit.amount)} ₽</b>`:''}</div>
         <button class="btn ghost" style="margin-top:18px" onclick="closeSheet();window.refresh()">Отлично</button>

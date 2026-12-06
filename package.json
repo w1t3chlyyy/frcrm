@@ -1,0 +1,12 @@
+{
+  "name": "crm-team-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CRM-бот команды с мини-аппом: подписки, банк, копилка, задачи, выплаты",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}

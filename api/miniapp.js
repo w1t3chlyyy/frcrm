@@ -5,6 +5,9 @@ const finance = require('../lib/finance');
 const { validateInitData } = require('../lib/miniapp-auth');
 const { createTask, recordSaleAndNotify, ownerId, getMember } = require('./bot');
 
+// Для списка продаж не передаём персональное распределение долей.
+const publicSale = ({ id, plan_name, buyer_name, amount, created_at }) => ({ id, plan_name, buyer_name, amount, created_at });
+
 // Имя бота для пригласительных ссылок (спрашиваем Telegram, кэшируем в crm_settings)
 async function botUsername() {
   const rows = await sb.select('crm_settings', { key: 'eq.bot_username', limit: 1 });
@@ -30,7 +33,7 @@ module.exports = async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const { action, payload = {} } = body;
     const me = await getMember(tgId);
-    if (!me) return res.json({ ok: true, needs_registration: true });
+    if (!me || !me.is_active) return res.json({ ok: true, needs_registration: true });
     const isOwner = me.role === 'owner';
 
     const owners = async () => {
@@ -40,7 +43,7 @@ module.exports = async (req, res) => {
       // ---------- Данные для всего мини-аппа ----------
       case 'state': {
         // Цены тарифов подтягиваются из таблицы проекта frccd (если настроен источник)
-        require('../lib/plans-sync').syncPlans().catch(() => {});
+        await require('../lib/plans-sync').syncPlans();
         const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
         const accrual = await finance.memberAccrual(tgId, weekAgo, new Date().toISOString());
         const myTasks = await sb.select('tasks', { assignee_tg: `eq.${tgId}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 20 });
@@ -48,9 +51,10 @@ module.exports = async (req, res) => {
         const piggy = await finance.piggyBalance();
         const bank = await finance.bankBalance();
         const plans = await sb.select('plans', { is_active: 'eq.true', order: 'sort.asc' });
-        const monthStart = new Date(now().getFullYear(), now().getMonth(), 1).toISOString();
-        const monthSales = (await sb.select('sales', { order: 'created_at.desc', limit: 100 })).filter((s) => s.created_at >= monthStart);
-        const members = isOwner ? await sb.select('members', { is_active: 'eq.true', order: 'role.desc' }) : undefined;
+        const moscow = new Date(Date.now() + 3 * 3600000);
+        const monthStart = new Date(Date.UTC(moscow.getUTCFullYear(), moscow.getUTCMonth(), 1) - 3 * 3600000).toISOString();
+        const monthSales = await sb.selectAll('sales', { created_at: `gte.${monthStart}`, order: 'created_at.desc' });
+        const members = isOwner ? await sb.select('members', { order: 'role.desc' }) : undefined;
         const tasksAll = isOwner ? await sb.select('tasks', { status: 'in.(open,reported)', order: 'deadline.asc', limit: 30 }) : undefined;
         const bankTx = await sb.select('bank_tx', { order: 'created_at.desc', limit: 30 });
         const myPayouts = await sb.select('payouts', { member_tg: `eq.${tgId}`, order: 'period_end.desc', limit: 5 });
@@ -66,7 +70,7 @@ module.exports = async (req, res) => {
           plansSource: source.table || null,
           invites, botUsername: botName,
           accrual, myTasks, tasksAll,
-          recentSales, monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
+          recentSales: recentSales.map(publicSale), monthSales: monthSales.slice(0, 10).map(publicSale), monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
           piggy, bank, bankTx, myPayouts, pendingPayouts,
         });
       }
@@ -78,14 +82,14 @@ module.exports = async (req, res) => {
       }
       case 'report_task': {
         const task = (await sb.select('tasks', { id: `eq.${payload.task_id}`, limit: 1 }))[0];
-        if (!task || task.assignee_tg !== tgId) return res.json({ ok: false, error: 'не твоя задача' });
+        if (!task || task.assignee_tg !== tgId || task.status !== 'open' || !String(payload.text || '').trim()) return res.json({ ok: false, error: 'не твоя задача' });
         await sb.update('tasks', { status: 'reported', report_text: payload.text, reported_at: new Date().toISOString() }, { id: `eq.${task.id}` });
         const owner = await ownerId();
-        await require('../lib/telegram').send(
+        try { await require('../lib/telegram').send(
           owner,
-          `<b>Отчёт по задаче #${task.id}</b>\n\n<b>${task.title}</b>\nОт: ${me.name}\n\n${payload.text}`,
+          `<b>Отчёт по задаче #${task.id}</b>\n\n<b>${escapeHtml(task.title)}</b>\nОт: ${escapeHtml(me.name)}\n\n${escapeHtml(payload.text)}`,
           { reply_markup: { inline_keyboard: [[{ text: 'Принять', callback_data: `accept:${task.id}` }]] } }
-        );
+        ); } catch (e) { console.error('report notification:', e.message); }
         return res.json({ ok: true });
       }
 
@@ -99,6 +103,8 @@ module.exports = async (req, res) => {
       }
       case 'add_expense': {
         await owners();
+        if (!finance.validMoney(payload.amount, false)) throw new Error('Укажите положительную сумму с точностью до копейки');
+        if (payload.from_piggy) throw new Error('Используйте списание из копилки');
         await sb.insert('bank_tx', [
           {
             type: payload.from_piggy ? 'piggy_out' : 'expense',
@@ -112,6 +118,8 @@ module.exports = async (req, res) => {
       }
       case 'piggy_out': {
         await owners();
+        if (!finance.validMoney(payload.amount, false)) throw new Error('Укажите положительную сумму с точностью до копейки');
+        if (Number(payload.amount) > await finance.piggyBalance()) throw new Error('Недостаточно средств в копилке');
         await sb.insert('bank_tx', [{ type: 'piggy_out', amount: Number(payload.amount), title: payload.title || 'Закуп', created_by: tgId }]);
         return res.json({ ok: true });
       }
@@ -119,6 +127,7 @@ module.exports = async (req, res) => {
       // ---------- Владелец: задачи ----------
       case 'create_task': {
         await owners();
+        if (!String(payload.title || '').trim()) throw new Error('Укажите название задачи');
         const task = await createTask({
           title: payload.title,
           details: payload.details || '',
@@ -128,6 +137,12 @@ module.exports = async (req, res) => {
           createdBy: tgId,
         });
         return res.json({ ok: true, task });
+      }
+      case 'complete_task': {
+        const task = (await sb.select('tasks', { id: `eq.${payload.task_id}`, limit: 1 }))[0];
+        if (!task || task.assignee_tg !== tgId || task.status !== 'open' || task.needs_report) throw new Error('Задача недоступна');
+        await sb.update('tasks', { status: 'done' }, { id: `eq.${task.id}`, status: 'eq.open' });
+        return res.json({ ok: true });
       }
       case 'accept_task': {
         await owners();
@@ -139,10 +154,14 @@ module.exports = async (req, res) => {
       case 'update_member': {
         await owners();
         const patch = {};
-        if (payload.share !== undefined) patch.share = Number(payload.share);
+        if (payload.share !== undefined) {
+          patch.share = Number(payload.share);
+          if (!Number.isFinite(patch.share) || patch.share < 0 || patch.share > 100) throw new Error('Доля должна быть от 0 до 100%');
+        }
         if (payload.bank_details !== undefined) patch.bank_details = payload.bank_details;
         if (payload.is_active !== undefined) patch.is_active = !!payload.is_active;
-        if (payload.role !== undefined) patch.role = payload.role;
+        if (payload.role !== undefined) throw new Error('Смена роли через API не поддерживается');
+        if (Number(payload.tg_id) === tgId && payload.is_active === false) throw new Error('Нельзя отключить самого себя');
         await sb.update('members', patch, { tg_id: `eq.${payload.tg_id}` });
         return res.json({ ok: true });
       }
@@ -153,6 +172,10 @@ module.exports = async (req, res) => {
         if (payload.price !== undefined) patch.price = Number(payload.price);
         if (payload.piggy_amount !== undefined) patch.piggy_amount = Number(payload.piggy_amount);
         if (payload.is_active !== undefined) patch.is_active = !!payload.is_active;
+        const currentPlan = (await sb.select('plans', { id: `eq.${payload.id}`, limit: 1 }))[0];
+        if (!currentPlan) throw new Error('Тариф не найден');
+        const price = patch.price ?? Number(currentPlan.price), piggy = patch.piggy_amount ?? Number(currentPlan.piggy_amount);
+        if (!finance.validMoney(price, false) || !finance.validMoney(piggy, true) || piggy > price || (patch.name !== undefined && !String(patch.name).trim())) throw new Error('Проверьте название, цену и вычет в копилку');
         await sb.update('plans', patch, { id: `eq.${payload.id}` });
         return res.json({ ok: true });
       }
@@ -160,6 +183,7 @@ module.exports = async (req, res) => {
         await owners();
         const table = String(payload.table || '').trim();
         if (table) {
+          if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)) throw new Error('Некорректное имя таблицы');
           const rows = await sb.select(table, { limit: 1 });
           if (!Array.isArray(rows)) throw new Error('Таблица не найдена в Supabase');
           await sb.insert('crm_settings', [{ key: 'plans_source', value: { table } }], true);
@@ -192,9 +216,9 @@ module.exports = async (req, res) => {
       }
       case 'mark_paid': {
         await owners();
-        await sb.update('payouts', { status: 'paid', paid_at: new Date().toISOString() }, { id: `eq.${payload.payout_id}` });
-        const payout = (await sb.select('payouts', { id: `eq.${payload.payout_id}`, limit: 1 }))[0];
-        if (payout) await require('../lib/telegram').send(payout.member_tg, `Выплата отправлена: <b>${finance.fmt(payout.amount)} ₽</b>. Проверь счёт!`);
+        const [payout] = await sb.update('payouts', { status: 'paid', paid_at: new Date().toISOString() }, { id: `eq.${payload.payout_id}`, status: 'eq.pending' });
+        if (!payout) throw new Error('Выплата не найдена или уже отмечена');
+        try { await require('../lib/telegram').send(payout.member_tg, `Выплата отправлена: <b>${finance.fmt(payout.amount)} ₽</b>. Проверь счёт!`); } catch (e) { console.error('payout notification:', e.message); }
         return res.json({ ok: true });
       }
 
@@ -207,6 +231,4 @@ module.exports = async (req, res) => {
   }
 };
 
-function now() {
-  return new Date();
-}
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CRM Team</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -126,7 +126,7 @@
   .sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
     opacity:0;pointer-events:none;transition:opacity .25s}
   .sheet-bg.on{opacity:1;pointer-events:auto}
-  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);z-index:61;
+  .sheet{visibility:hidden;position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);z-index:61;
     width:min(500px,100%);padding:18px 20px calc(26px + env(safe-area-inset-bottom));
     border-radius:28px 28px 0 0;
     background:rgba(16,16,18,.88);
@@ -134,7 +134,7 @@
     backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);
     box-shadow:0 -24px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.16);
     transition:transform .32s cubic-bezier(.32,1.2,.45,1)}
-  .sheet.on{transform:translateX(-50%) translateY(0)}
+  .sheet.on{visibility:visible;transform:translateX(-50%) translateY(0)}
   .grabber{width:38px;height:4.5px;border-radius:99px;background:rgba(255,255,255,.25);margin:0 auto 16px}
   .field{margin-bottom:12px}
   .field label{display:block;font-size:12px;font-weight:650;color:var(--text2);margin:0 0 7px 4px}
@@ -175,6 +175,36 @@
   .join-gate{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);padding:32px 24px;text-align:center}
   .join-gate.on{display:block}
   @media (max-width:380px){.duck{width:98px;height:98px}.grid3{gap:8px}}
+
+  /* Референс Telegram: тёмное полотно и простые поверхности. Стекло — только плавающая навигация. */
+  :root{--bg:#000000;--glass:#1a1a1a;--glass-strong:#3b3b3b;--stroke:rgba(255,255,255,.13);--stroke-soft:rgba(255,255,255,.06);--text:#f4f4f4;--text2:#c4c4c4;--text3:#b1b1b1;--orange:#FF6B00;--orange-soft:rgba(255,107,0,.16);--orange-line:rgba(255,107,0,.40);--r-lg:22px;--r-md:20px;--r-sm:14px;--glass-shadow:none;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{line-height:1.4;letter-spacing:-.01em}.app{max-width:508px;padding:env(safe-area-inset-top) 21px calc(115px + env(safe-area-inset-bottom))}
+  .ambient{background:#000000}.ambient::before,.ambient::after{display:none}
+  .glass,.list-item{background:#1a1a1a;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .glass::before{display:none}.card{padding:18px;margin-bottom:12px}.card.tight{padding:16px 18px}
+  .overline{font-size:12px;letter-spacing:.06em;color:#b6b6b6}.h1{font-size:28px;font-weight:750;letter-spacing:-.025em}.num{font-weight:750}.sub{font-size:14px;color:#bcbcbc}
+  .hero-card{background:#1a1a1a;border:0}.hero-card .overline{color:#bcbcbc!important}.acc{color:#FF6B00}
+  .btn{min-height:56px;border-radius:999px;background:#FF6B00;color:#251506;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.26);font-size:16px;font-weight:700}
+  .btn.ghost{background:#292929;color:#FF6B00;border:0;box-shadow:none}.btn.small{min-height:44px;border-radius:999px}
+  .chip{font-size:12px}.chip.orange{background:rgba(255,107,0,.14);color:#FF6B00;border:0}.chip.gray{background:#383838;color:#d1d1d1;border:0}
+  .list-item{border-radius:20px;padding:16px 18px;margin-bottom:9px}.list-item .title{font-size:15px}
+  .avatar{color:#29170b;background:#FF6B00;box-shadow:none}.avatar.gray{background:#3d3d3d;color:#e0e0e0;border:0}
+  .duck{filter:none}picture.duck{display:block}
+  .tabbar{bottom:calc(10px + env(safe-area-inset-bottom));width:min(466px,calc(100% - 32px));padding:5px;border-radius:999px;background:rgba(31,31,31,.78);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 7px 24px rgba(0,0,0,.22);backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%)}
+  .tab{min-width:0;min-height:58px;padding:7px 0;color:#ededed;border-radius:999px;font-size:10px;gap:3px}.tab svg{width:23px;height:23px}.tab.on{color:#FF6B00;background:rgba(255,107,0,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .sheet-bg{background:rgba(0,0,0,.58)}.sheet{background:#292929;border:1px solid rgba(255,255,255,.14);border-bottom:0;box-shadow:0 -10px 36px rgba(0,0,0,.25);max-height:90dvh;overflow:auto}.grabber{background:#999999}
+  .field label{font-size:14px}.field input,.field select,.field textarea{background:#1a1a1a;border:1px solid #515151;font-size:16px}.field select option{background:#1a1a1a;color:#f4f4f4}.switch i{background:#666666}.switch input:checked + i{background:#FF6B00;border-color:#FF6B00}
+  .toast{background:#1a1a1a;color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 20px rgba(0,0,0,.25)}.toast b{color:#FF6B00}.seg{border:0;border-radius:999px;background:#1a1a1a}.seg button{border-radius:999px;color:#c1c1c1;min-height:42px}.seg button.on{background:#4a4a4a;box-shadow:none}
+  .join-gate{background:#000000}.section-title{font-size:22px;font-weight:750;margin:32px 3px 14px}.faint{color:#b1b1b1}
+  .home-intro{text-align:center;padding:18px 0 0}.home-mascot{width:88px;height:88px;margin:0 auto 12px}.home-intro h1{font-size:27px;line-height:1.15;font-weight:750;letter-spacing:-.025em}.home-intro .sub{font-size:16px;margin-top:6px}
+  .home-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:30px 0 24px}.home-metric{min-width:0}.home-metric .num{font-size:clamp(24px,6.5vw,34px);line-height:1.08;overflow-wrap:anywhere}.home-metric .sub{font-size:14px;margin-top:5px}
+  .home-week-detail{text-align:center;margin:-12px 0 18px;color:#bcbcbc;font-size:13px}.home-summary{padding:18px;margin:0 0 24px;border-radius:22px;background:#1a1a1a}.home-summary .label{font-size:16px;font-weight:700}.home-summary .amount{font-size:24px;line-height:1;font-weight:750;color:#FF6B00}.home-summary .detail{margin-top:9px;color:#bcbcbc;font-size:13px}
+  .home-actions .btn{min-height:58px;margin-bottom:10px!important}.home-actions .secondary{background:#292929;color:#FF6B00}
+  .home-balance{text-align:center;margin:28px 0 24px}.home-balance .num{font-size:clamp(28px,8vw,36px);line-height:1.1;overflow-wrap:anywhere}.home-balance .sub{margin-top:6px}
+  :focus-visible{outline:3px solid #FF6B00;outline-offset:2px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabbar{background:#303030}}
+  @media(max-width:350px){.app{padding-left:16px;padding-right:16px}.home-metric .num{font-size:24px}.tab{font-size:9px}}
+
 </style>
 </head>
 <body>
@@ -184,39 +214,22 @@
 
   <!-- ================= ГЛАВНАЯ ================= -->
   <section class="view on" id="v-home">
-    <div style="padding:14px 2px 16px">
-      <div class="overline">CRM · Команда</div>
-      <div class="row spread" style="margin-top:5px">
-        <div class="h1" id="hello">Привет</div>
-        <div class="avatar" id="myAvatar" style="width:44px;height:44px">•</div>
-      </div>
+    <header class="home-intro">
+      <picture class="duck home-mascot"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+      <h1>CRM команды</h1>
+      <div class="sub" id="hello">Привет</div>
+    </header>
+
+    <div class="home-balance">
+      <div class="num" id="weekTotal">— ₽</div>
+      <div class="sub">за 7 дней с учётом расходов</div>
+    </div>
+    <div class="home-summary">
+      <div class="row spread"><div class="label">Копилка команды</div><div class="amount" id="piggyHome">— ₽</div></div>
+      <div class="detail">Подписок за месяц: <span id="monthSales">—</span></div>
     </div>
 
-    <div class="glass hero-card card" style="padding:20px 20px 18px">
-      <div class="row spread">
-        <div style="flex:1">
-          <div class="overline" style="color:rgba(255,180,80,.75)">К выплате за неделю</div>
-          <div class="num acc" style="font-size:38px;line-height:1.1;margin-top:6px" id="weekTotal">— ₽</div>
-          <div class="sub" style="margin-top:7px" id="weekDetail">—</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid2">
-      <div class="glass card tight">
-        <div class="overline">Копилка команды</div>
-        <div class="num acc" style="font-size:22px;margin-top:5px" id="piggyHome">—</div>
-        <div class="sub faint" style="margin-top:3px">на закуп</div>
-      </div>
-      <div class="glass card tight">
-        <div class="overline">Подписки за месяц</div>
-        <div class="num" style="font-size:22px;margin-top:5px" id="monthSales">—</div>
-        <div class="sub faint" style="margin-top:3px" id="monthSum">—</div>
-      </div>
-    </div>
-
-    <div style="margin-top:4px" id="homeActions"></div>
-
+    <div class="home-actions" id="homeActions"></div>
     <div class="section-title">Последние продажи</div>
     <div id="recentSales"></div>
   </section>
@@ -246,7 +259,7 @@
           <div class="num acc" style="font-size:34px;margin-top:6px" id="piggyBank">—</div>
           <div class="sub" style="margin-top:6px" id="bankTotal">Общий банк: —</div>
         </div>
-        <video class="duck sm" autoplay muted loop playsinline src="animations/anim_1.webm" alt=""></video>
+        <picture class="duck sm"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       </div>
     </div>
 
@@ -271,7 +284,7 @@
     </div>
     <div id="tasksList"></div>
     <div id="tasksEmpty" style="display:none" class="center" >
-      <video class="duck" autoplay muted loop playsinline src="animations/anim_5.webm" style="margin:26px auto 8px" alt=""></video>
+      <picture class="duck" style="margin:26px auto 8px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_5.png"><source type="image/webp" srcset="animations/duck_5.webp"><img src="animations/duck_5.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <div style="font-weight:750;font-size:16px;margin-top:4px">Задач нет</div>
       <div class="sub" style="margin-top:5px;max-width:240px;margin-inline:auto">На сегодня всё свободно. Отдыхай — новые задачи придут уведомлением.</div>
     </div>
@@ -281,7 +294,7 @@
   <section class="view" id="v-profile">
     <div class="glass card" style="margin-top:14px;padding:22px 18px">
       <div class="row">
-        <video class="duck sm" autoplay muted loop playsinline src="animations/anim_4.webm" style="margin-left:-10px" alt=""></video>
+        <picture class="duck sm" style="margin-left:-10px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_4.png"><source type="image/webp" srcset="animations/duck_4.webp"><img src="animations/duck_4.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
         <div style="flex:1">
           <div style="font-size:19px;font-weight:800;letter-spacing:-.02em" id="profName">—</div>
           <div class="sub" id="profUser" style="margin-top:3px">@—</div>
@@ -338,11 +351,11 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); }
 
 const $ = (s) => document.querySelector(s);
-const fmt = (n) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(n));
+const fmt = (n) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Number(n));
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const initials = (name) => (name||'•').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 
-function toast(html){ const t=$('#toast'); t.innerHTML=html; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+function toast(html){ const t=$('#toast'); t.innerHTML=esc(html).replace(/&lt;(\/?)b&gt;/g, '<$1b>'); t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheetBg').classList.add('on'); $('#sheet').classList.add('on'); }
 function closeSheet(){ $('#sheetBg').classList.remove('on'); $('#sheet').classList.remove('on'); }
 $('#sheetBg').onclick = closeSheet;
@@ -369,7 +382,7 @@ let S = null;
 async function refresh(){
   const r = await api('state');
   if (r.needs_registration) return showJoinGate();
-  if (r.ok === false) return toast(r.error || 'Ошибка загрузки');
+  if (r.ok === false) { toast(r.error === 'unauthorized' ? 'Откройте приложение через Telegram' : (r.error || 'Ошибка загрузки')); return; }
   S = r; renderAll();
 }
 window.refresh = refresh;
@@ -378,7 +391,7 @@ window.refresh = refresh;
 function showJoinGate(){
   $('#joinGate').innerHTML = `
     <div style="margin-top:16vh">
-      <video class="duck" autoplay muted loop playsinline src="animations/anim_2.webm" style="width:120px;height:120px;margin:0 auto 10px" alt=""></video>
+      <picture class="duck" style="width:120px;height:120px;margin:0 auto 10px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_2.png"><source type="image/webp" srcset="animations/duck_2.webp"><img src="animations/duck_2.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <div style="font-size:20px;font-weight:800">Тебя нет в команде</div>
       <div class="sub" style="margin:12px 0 22px">Попроси у владельца пригласительную ссылку (он создаёт их в CRM → Профиль), открой её и нажми «Start» — бот добавит тебя автоматически.</div>
       <button class="btn ghost" onclick="location.reload()">Обновить</button>
@@ -391,18 +404,15 @@ function renderAll(){
   const me = S.me;
   const isOwner = me.role === 'owner';
   $('#hello').textContent = `Привет, ${me.name.split(' ')[0]}`;
-  $('#myAvatar').textContent = initials(me.name);
 
   // ---- Главная ----
   $('#weekTotal').textContent = `${fmt(S.accrual.total)} ₽`;
-  $('#weekDetail').textContent = `начислено +${fmt(S.accrual.earned)} ₽ · продаж ${S.accrual.sales}` + (S.accrual.spent ? ` · расходы −${fmt(S.accrual.spent)} ₽` : '');
   $('#piggyHome').textContent = `${fmt(S.piggy)} ₽`;
   $('#monthSales').textContent = S.monthSalesCount;
-  $('#monthSum').textContent = `на ${fmt(S.monthSalesSum)} ₽`;
   $('#homeActions').innerHTML = isOwner
-    ? `<button class="btn" style="margin-bottom:14px" onclick="sheetSale()">Продана подписка</button>`
-    : `<button class="btn" style="margin-bottom:14px" onclick="go('v-tasks')">Мои задачи</button>`;
-  $('#recentSales').innerHTML = (S.recentSales||[]).slice(0,4).map(saleItem).join('') || '<div class="sub faint center" style="padding:20px">Пока нет продаж</div>';
+    ? `<button class="btn" onclick="sheetSale()">Продана подписка</button>`
+    : `<button class="btn" onclick="go('v-tasks')">Мои задачи</button>`;
+  $('#recentSales').innerHTML = (S.recentSales||[]).slice(0,3).map(saleItem).join('') || '<div class="sub faint center" style="padding:20px">Пока нет продаж</div>';
 
   // ---- Подписки ----
   const maxPrice = Math.max(...(S.plans||[]).map(p=>Number(p.price)), 0);
@@ -416,7 +426,7 @@ function renderAll(){
       </div>
       ${isOwner?`<button class="btn ghost" style="margin-top:12px;padding:11px;font-size:13.5px" onclick="sheetSale(${p.id})">Зафиксировать продажу</button>`:''}
     </div>`).join('');
-  $('#monthSalesList').innerHTML = (S.recentSales||[]).slice(0,10).map(saleItem).join('') || '<div class="sub faint center" style="padding:20px">Продаж в этом месяце нет</div>';
+  $('#monthSalesList').innerHTML = (S.monthSales||[]).map(saleItem).join('') || '<div class="sub faint center" style="padding:20px">Продаж в этом месяце нет</div>';
 
   // ---- Банк ----
   $('#piggyBank').textContent = `${fmt(S.piggy)} ₽`;
@@ -457,7 +467,7 @@ function renderAll(){
     <div class="list-item">
       <div style="flex:1">
         <div class="title">${esc(p.period_start)} — ${esc(p.period_end)}</div>
-        <div class="sub faint" style="margin-top:3px">${p.status==='pending'?'Перевод в пути':'Выплачено'}</div>
+        <div class="sub faint" style="margin-top:3px">${p.status==='pending'?'Ожидает перевода':'Выплачено'}</div>
       </div>
       <div class="num" style="font-size:15px;color:${p.status==='pending'?'var(--orange)':'var(--text2)'}">${fmt(p.amount)} ₽</div>
     </div>`).join('') || '<div class="sub faint center" style="padding:16px">Выплат пока нет — в воскресенье придёт первая сводка</div>';
@@ -475,7 +485,7 @@ function renderOwnerZone(isOwner){
         <div class="avatar ${m.role==='owner'?'':'gray'}" style="width:38px;height:38px;font-size:13px">${initials(m.name)}</div>
         <div style="flex:1">
           <div class="title">${esc(m.name)} ${m.role==='owner'?'<span class="chip orange">Владелец</span>':''}</div>
-          <div class="sub faint" style="margin-top:3px">доля ${Number(m.share)}%${m.bank_details?' · реквизиты ✓':' · реквизитов нет'}</div>
+          <div class="sub faint" style="margin-top:3px">${m.is_active===false?'неактивен · ':''}доля ${Number(m.share)}%${m.bank_details?' · реквизиты ✓':' · реквизитов нет'}</div>
         </div>
         <div class="sub faint">›</div>
       </div>`).join('')}
@@ -558,7 +568,8 @@ function taskItem(t, isOwner){
     ${t.details?`<div class="sub" style="margin-top:7px">${esc(t.details)}</div>`:''}
     ${isOwner&&assignee?`<div class="sub faint" style="margin-top:7px">Исполнитель: ${esc(assignee.name)}</div>`:''}
     ${t.report_text?`<div class="divider"></div><div class="sub">« ${esc(t.report_text)} »</div>`:''}
-    ${mine && t.needs_report && t.status!=='done' ? `<button class="btn ghost" style="margin-top:12px;padding:10px;font-size:13px" onclick="sheetReport(${t.id},'${esc(t.title).replace(/'/g,'')}')">Отчитаться</button>`:''}
+    ${mine && t.needs_report && t.status==='open' ? `<button class="btn ghost" style="margin-top:12px;padding:10px;font-size:13px" onclick="sheetReport(${Number(t.id)})">Отчитаться</button>`:''}
+    ${mine && !t.needs_report && t.status==='open' ? `<button class="btn ghost" style="margin-top:12px" onclick="completeTask(${Number(t.id)})">Выполнено</button>`:''}
     ${isOwner && t.status==='reported' ? `<button class="btn ghost" style="margin-top:12px;padding:10px;font-size:13px" onclick="acceptTask(${t.id})">Принять</button>`:''}
   </div>`;
 }
@@ -585,24 +596,24 @@ function sheetSale(planId){
     </div>
     <div class="field"><label>Кто купил</label>
       <input id="saleBuyer" placeholder="Имя покупателя" autocomplete="off"></div>
-    <button class="btn" style="margin-top:6px" onclick="doSale()">Зафиксировать</button>`);
+    <button class="btn" style="margin-top:6px" onclick="doSale(this)">Зафиксировать</button>`);
   if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
 }
 
-async function doSale(){
+async function doSale(btn){
   const plan_id = Number($('#salePlan').value);
   const buyer = $('#saleBuyer').value.trim();
   if (!buyer) { toast('Напиши имя покупателя'); return; }
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Фиксирую…';
+  btn.disabled = true; btn.textContent = 'Фиксирую…';
   const r = await api('record_sale', { plan_id, buyer });
   if (r.ok){
     closeSheet();
     const profit = (r.profits||[]).find(p=>p.tg_id===S.me.tg_id);
     openSheet(`
       <div class="center" style="padding:6px 0 2px">
-        <video class="duck" autoplay muted loop playsinline src="animations/anim_3.webm" style="margin:0 auto" alt=""></video>
+        <picture class="duck" style="margin:0 auto"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_3.png"><source type="image/webp" srcset="animations/duck_3.webp"><img src="animations/duck_3.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
         <div style="font-size:19px;font-weight:800;margin-top:6px">Подписка продана!</div>
-        <div class="sub" style="margin:8px auto 0;max-width:280px">Команда уведомлена${profit?`, твоя доля: <b style="color:var(--orange)">+${fmt(profit.amount)} ₽</b>`:''}</div>
+        <div class="sub" style="margin:8px auto 0;max-width:280px">Продажа сохранена${profit?`, твоя доля: <b style="color:var(--orange)">+${fmt(profit.amount)} ₽</b>`:''}</div>
         <button class="btn ghost" style="margin-top:18px" onclick="closeSheet();window.refresh()">Отлично</button>
       </div>`);
     if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
@@ -610,7 +621,8 @@ async function doSale(){
   } else { toast(r.error||'Ошибка'); btn.disabled=false; btn.textContent='Зафиксировать'; }
 }
 
-function sheetReport(taskId, title){
+function sheetReport(taskId){
+  const title = (S.myTasks || []).find(t => t.id === taskId)?.title || 'Задача';
   openSheet(`
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">Отчёт по задаче</div>
     <div class="sub" style="margin-bottom:14px">${esc(title)}</div>
@@ -623,19 +635,19 @@ async function doReport(taskId){
   const text = $('#reportText').value.trim();
   if (!text) { toast('Напиши, что сделано'); return; }
   const r = await api('report_task', { task_id: taskId, text });
-  if (r.ok){ closeSheet(); toast('Отчёт отправлен <b>владельцу</b> ✓'); if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); refresh(); }
+  if (r.ok){ closeSheet(); toast('Отчёт <b>сохранён</b> ✓'); if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); refresh(); }
   else toast(r.error||'Ошибка');
 }
 
 function sheetNewTask(){
-  const members = (S.members||[]).filter(m=>m.role!=='owner' || true);
+  const members = (S.members||[]).filter(m=>m.is_active!==false);
   openSheet(`
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">Новая задача</div>
     <div class="sub" style="margin-bottom:14px">Исполнитель получит уведомление в бот </div>
     <div class="field"><label>Что сделать</label><input id="ntTitle" placeholder="Например: обзвон 20 лидов"></div>
     <div class="field"><label>Исполнитель</label>
       <select id="ntAssignee"><option value="">— не назначена —</option>
-        ${(S.members||[]).map(m=>`<option value="${m.tg_id}">${esc(m.name)}</option>`).join('')}</select></div>
+        ${members.map(m=>`<option value="${m.tg_id}">${esc(m.name)}</option>`).join('')}</select></div>
     <div class="field"><label>Дедлайн</label><input id="ntDeadline" type="datetime-local"></div>
     <div class="row spread" style="padding:2px 4px 14px">
       <div><div style="font-size:14px;font-weight:650">Отчёт владельцу</div><div class="sub faint">обязателен по выполнении</div></div>
@@ -649,7 +661,7 @@ async function doNewTask(){
   if (!title) { toast('Напиши, что нужно сделать'); return; }
   const dl = $('#ntDeadline').value ? new Date($('#ntDeadline').value).toISOString() : null;
   const r = await api('create_task', { title, assignee_tg: Number($('#ntAssignee').value)||null, deadline: dl, needs_report: $('#ntReport').checked });
-  if (r.ok){ closeSheet(); toast('Задача создана, <b>уведомление отправлено</b>'); refresh(); }
+  if (r.ok){ closeSheet(); toast('Задача <b>создана</b> ✓'); refresh(); }
   else toast(r.error||'Ошибка');
 }
 
@@ -669,7 +681,7 @@ async function doDetails(){
 }
 
 function sheetExpense(){
-  const members = (S.members||[]).filter(m=>m.role!=='owner');
+  const members = (S.members||[]).filter(m=>m.role!=='owner' && m.is_active!==false);
   openSheet(`
     <div style="font-size:18px;font-weight:800;margin-bottom:4px">Расход</div>
     <div class="sub" style="margin-bottom:14px">Запиши трату — она появится в банке и вычтется из выплаты участника</div>
@@ -678,7 +690,7 @@ function sheetExpense(){
     <div class="field"><label>Вычесть у участника</label>
       <select id="exMember"><option value="">— нет, общий расход —</option>
         ${members.map(m=>`<option value="${m.tg_id}">${esc(m.name)}</option>`).join('')}</select></div>
-    <button class="btn" onclick="doExpense(false)">Записать расход</button>`);
+    <button class="btn" onclick="doExpense(false,this)">Записать расход</button>`);
 }
 
 function sheetPiggyOut(){
@@ -687,17 +699,18 @@ function sheetPiggyOut(){
     <div class="sub" style="margin-bottom:14px">Например закуп рекламы. Доступно: <b style="color:var(--orange)">${fmt(S.piggy)} ₽</b></div>
     <div class="field"><label>Сумма, ₽</label><input id="pgAmount" type="number" inputmode="decimal" placeholder="5000"></div>
     <div class="field"><label>На что</label><input id="pgTitle" placeholder="Закуп рекламы на январь"></div>
-    <button class="btn" onclick="doExpense(true)">Списать</button>`);
+    <button class="btn" onclick="doExpense(true,this)">Списать</button>`);
 }
 
-async function doExpense(fromPiggy){
+async function doExpense(fromPiggy, btn){
   const amount = Number((fromPiggy?$('#pgAmount'):$('#exAmount')).value);
   const title = (fromPiggy?$('#pgTitle'):$('#exTitle')).value.trim();
   if (!amount || !title) { toast('Заполни сумму и назначение'); return; }
   const payload = fromPiggy ? { amount, title } : { amount, title, member_tg: Number($('#exMember').value)||null };
+  btn.disabled = true;
   const r = await api(fromPiggy?'piggy_out':'add_expense', payload);
   if (r.ok){ closeSheet(); toast('Записано в <b>банк</b> ✓'); refresh(); }
-  else toast(r.error||'Ошибка');
+  else { btn.disabled = false; toast(r.error||'Ошибка'); }
 }
 
 function sheetMember(tgId){
@@ -743,11 +756,11 @@ function sheetPlanSource(){
     <div class="sub" style="margin-bottom:14px">Укажи имя таблицы в общей Supabase, где ты меняешь цены в админке frccd (например <b style="color:var(--orange)">plans</b>). CRM сама распознает колонки: название (name/title) и цена (price/cost). Оставь пустым, чтобы вернуться к локальным тарифам.</div>
     <div class="field"><label>Имя таблицы</label>
       <input id="srcTable" placeholder="plans" value="${esc(S.plansSource||'')}"></div>
-    <button class="btn" onclick="doPlanSource()">Подключить</button>`);
+    <button class="btn" onclick="doPlanSource(this)">Подключить</button>`);
 }
 
-async function doPlanSource(){
-  const btn = event.target; btn.disabled = true; btn.textContent = 'Проверяю…';
+async function doPlanSource(btn){
+  btn.disabled = true; btn.textContent = 'Проверяю…';
   const r = await api('set_plans_source', { table: $('#srcTable').value.trim() });
   if (r.ok){
     closeSheet();
@@ -783,14 +796,18 @@ async function toggleInvite(code, active){
   else toast(r.error||'Ошибка');
 }
 
+async function completeTask(id){
+  const r = await api('complete_task', { task_id: id });
+  if (r.ok) { toast('Задача выполнена'); refresh(); } else toast(r.error || 'Ошибка');
+}
 async function acceptTask(id){
   const r = await api('accept_task', { task_id: id });
-  if (r.ok){ toast('Задача <b>принята</b> ✓'); refresh(); }
+  if (r.ok){ toast('Задача <b>принята</b> ✓'); refresh(); } else toast(r.error || 'Ошибка');
 }
 
 async function markPaid(id){
   const r = await api('mark_paid', { payout_id: id });
-  if (r.ok){ toast('Выплата <b>отмечена</b> — участник уведомлён ✓'); refresh(); }
+  if (r.ok){ toast('Выплата <b>отмечена</b> ✓'); refresh(); } else toast(r.error || 'Ошибка');
 }
 
 /* ================= НАВИГАЦИЯ ================= */

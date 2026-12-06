@@ -1,24 +1,24 @@
 // api/cron-weekly.js — воскресная сводка выплат владельцу (Vercel Cron)
-// Расписание в vercel.json: каждый воскресенье 20:00 UTC
+// Расписание в vercel.json: воскресенье 17:00 UTC / 20:00 МСК
 
 const sb = require('../lib/supabase');
 const tg = require('../lib/telegram');
 const finance = require('../lib/finance');
 const gemini = require('../lib/gemini');
+const { weeklyPeriod } = require('../lib/weekly-period');
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 module.exports = async (req, res) => {
   // Защита: Vercel Cron шлёт Authorization: Bearer CRON_SECRET
   const secret = process.env.CRON_SECRET;
+  if (!secret) return res.status(503).json({ ok: false, error: 'CRON_SECRET не настроен' });
   if (secret) {
     const auth = (req.headers.authorization || '').replace('Bearer ', '');
     if (auth !== secret) return res.status(401).json({ ok: false });
   }
 
   try {
-    const to = new Date(); // воскресенье
-    const from = new Date(to.getTime() - 6 * 86400000);
-    const fromIso = new Date(from.getFullYear(), from.getMonth(), from.getDate()).toISOString();
-    const toIso = new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59, 59).toISOString();
+    const { fromIso, toIso, periodStart, periodEnd } = weeklyPeriod();
 
     const members = await sb.select('members', { is_active: 'eq.true' });
     const owner = members.find((m) => m.role === 'owner');
@@ -26,17 +26,23 @@ module.exports = async (req, res) => {
 
     if (!owner) return res.status(200).json({ ok: true, note: 'owner not registered yet' });
 
-    const periodStart = from.toISOString().slice(0, 10);
-    const periodEnd = to.toISOString().slice(0, 10);
-
-    let msg = `<b>Воскресная сводка выплат</b>\n<i>${periodStart} — ${periodEnd}</i>\n\n`;
+    let msg = `<b>Воскресная сводка выплат</b>\n<i>${periodStart} — ${periodEnd}, до 20:00 МСК</i>\n\n`;
     const stats = [];
     const payoutsCreated = [];
 
     for (const m of workers) {
       const a = await finance.memberAccrual(m.tg_id, fromIso, toIso);
       if (a.sales === 0 && a.total === 0) {
-        msg += `<b>${m.name}</b> — нет начислений за неделю\n`;
+        msg += `<b>${esc(m.name)}</b> — нет начислений за неделю\n`;
+        continue;
+      }
+      if (a.total <= 0) {
+        msg += `<b>${esc(m.name)}</b> — баланс ${finance.fmt(a.total)} ₽; требуется ручная сверка, выплата не создана\n`;
+        continue;
+      }
+      const existing = await sb.select('payouts', { member_tg: `eq.${m.tg_id}`, period_start: `eq.${periodStart}`, period_end: `eq.${periodEnd}`, limit: 1 });
+      if (existing.length) {
+        msg += `<b>${esc(m.name)}</b> — выплата за этот период уже создана\n`;
         continue;
       }
       // Записываем выплату в статусе "ожидает перевода"
@@ -51,15 +57,15 @@ module.exports = async (req, res) => {
       ]);
       payoutsCreated.push(payout);
 
-      msg += `<b>${m.name}</b>\n`;
+      msg += `<b>${esc(m.name)}</b>\n`;
       msg += `   Продаж: ${a.sales} · Начислено: ${finance.fmt(a.earned)} ₽\n`;
       if (a.spent) msg += `   Расходы на него: −${finance.fmt(a.spent)} ₽\n`;
       msg += `   <b>К выплате: ${finance.fmt(a.total)} ₽</b>\n`;
-      msg += `   Реквизиты: ${m.bank_details || 'реквизиты НЕ указаны — запроси в личке'}\n\n`;
+      msg += `   Реквизиты: ${esc(m.bank_details || 'реквизиты НЕ указаны — запроси в личке')}\n\n`;
       stats.push(`${m.name}: продаж ${a.sales}, начислено ${a.earned} ₽`);
 
       // Участнику — его сумма
-      await tg.send(m.tg_id, `<b>Итог недели</b> (${periodStart} — ${periodEnd})\n\nТвоя выплата: <b>${finance.fmt(a.total)} ₽</b>\nРеквизиты отправлены владельцу. Перевод — вручную.`);
+      try { await tg.send(m.tg_id, `<b>Итог недели</b> (${periodStart} — ${periodEnd})\n\nТвоя выплата: <b>${finance.fmt(a.total)} ₽</b>\nСводка будет отправлена владельцу. Перевод — вручную.`); } catch (e) { console.error('weekly notification:', e.message); }
     }
 
     const piggy = await finance.piggyBalance();
@@ -72,7 +78,7 @@ module.exports = async (req, res) => {
         const insight = await gemini.weekInsights(
           `Неделя ${periodStart}-${periodEnd}. Команда подписок. ${stats.join('; ')}. Копилка ${piggy} ₽, банк ${bank} ₽.`
         );
-        if (insight) msg += `<b>Анализ недели</b>\n${insight}\n`;
+        if (insight) msg += `<b>Анализ недели</b>\n${esc(insight)}\n`;
       } catch (e) {
         console.error('gemini insight failed:', e.message);
       }

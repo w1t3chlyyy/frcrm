@@ -4,18 +4,21 @@
 
 const sb = require('../lib/supabase');
 const tg = require('../lib/telegram');
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
+  if (!secret) return res.status(503).json({ ok: false, error: 'CRON_SECRET не настроен' });
   if (secret) {
     const auth = (req.headers.authorization || '').replace('Bearer ', '');
     if (auth !== secret) return res.status(401).json({ ok: false });
   }
 
   try {
-    const now = new Date();
-    const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).toISOString();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+    const now = new Date(Date.now() + 3 * 3600000);
+    const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 3 * 3600000;
+    const todayStart = new Date(start).toISOString();
+    const dayEnd = new Date(start + 86400000 - 1).toISOString();
 
     // Задачи, дедлайн которых сегодня или просрочен, но статус ещё открыт
     const tasks = await sb.select('tasks', { status: 'eq.open', order: 'deadline.asc', limit: 100 });
@@ -23,10 +26,10 @@ module.exports = async (req, res) => {
     let reminded = 0;
     for (const t of tasks) {
       if (!t.deadline || !t.assignee_tg) continue;
-      if (t.deadline > todayStart && t.deadline <= dayEnd) {
+      if (t.deadline >= todayStart && t.deadline <= dayEnd) {
         await tg.send(
           t.assignee_tg,
-          `<b>Напоминание</b>\n\nСегодня дедлайн: <b>${t.title}</b>\nДедлайн: ${new Date(t.deadline).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit' })}\n\nНе забудь отправить отчёт!`,
+          `<b>Напоминание</b>\n\nСегодня дедлайн: <b>${esc(t.title)}</b>\nДедлайн: ${new Date(t.deadline).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' })}\n\nНе забудь отправить отчёт!`,
           { reply_markup: { inline_keyboard: [[{ text: 'Отчитаться', callback_data: `report:${t.id}` }]] } }
         );
         reminded++;
@@ -41,7 +44,7 @@ module.exports = async (req, res) => {
         let t = `Дедлайн: <b>Просроченные задачи</b>\n\n`;
         for (const task of overdue) {
           const assignee = (await sb.select('members', { tg_id: `eq.${task.assignee_tg}`, limit: 1 }))[0];
-          t += `• <b>${task.title}</b> — ${assignee?.name || 'не назначен'} (дедлайн ${new Date(task.deadline).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})\n`;
+          t += `• <b>${esc(task.title)}</b> — ${esc(assignee?.name || 'не назначен')} (дедлайн ${new Date(task.deadline).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})\n`;
         }
         await tg.send(owner.tg_id, t);
       }

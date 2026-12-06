@@ -9,14 +9,14 @@ const finance = require('../../lib/finance');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   const secret = process.env.FRCCD_HOOK_SECRET;
-  if (secret && req.headers['x-hook-secret'] !== secret) {
+  if (!secret || req.headers['x-hook-secret'] !== secret) {
     return res.status(401).json({ ok: false });
   }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const { plan_name, buyer_name, amount } = body;
-    if (!plan_name || !buyer_name || !amount) {
+    if (!plan_name || !buyer_name || !finance.validMoney(amount, false) || (body.piggy_amount != null && (!finance.validMoney(body.piggy_amount, true) || Number(body.piggy_amount) > Number(amount)))) {
       return res.status(400).json({ ok: false, error: 'plan_name, buyer_name, amount required' });
     }
 
@@ -29,10 +29,10 @@ module.exports = async (req, res) => {
     }
 
     const members = await sb.select('members', { is_active: 'eq.true' });
-    if (!members.length) return res.status(200).json({ ok: true, note: 'no members yet' });
+    if (!members.length) return res.status(503).json({ ok: false, error: 'no active members: sale not recorded' });
 
     const { sale } = await finance.recordSale({
-      plan: plans[0],
+      plan: { ...plans[0], price: Number(amount), piggy_amount: body.piggy_amount == null ? plans[0].piggy_amount : Number(body.piggy_amount) },
       buyer: buyer_name,
       members,
       createdBy: members.find((m) => m.role === 'owner')?.tg_id || null,
@@ -42,8 +42,10 @@ module.exports = async (req, res) => {
     // Уведомления с анимацией
     const tg = require('../../lib/telegram');
     const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
-    const me = members[0];
-    await tg.notifyAll(members, finance.saleMessage(sale, sale.member_profits, sale.piggy_amount, me), `${APP_URL}/animations/duck_2.webp`);
+    for (const member of members) {
+      try { await tg.sendAnimation(member.tg_id, `${APP_URL}/animations/duck_2.webp`, finance.saleMessage(sale, sale.member_profits, sale.piggy_amount, member)); }
+      catch (e) { console.error('sale notification:', e.message); }
+    }
 
     return res.status(200).json({ ok: true, sale_id: sale.id });
   } catch (e) {

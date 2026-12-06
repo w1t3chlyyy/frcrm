@@ -62,7 +62,7 @@ module.exports = async (req, res) => {
       if (a.spent) msg += `   Расходы на него: −${finance.fmt(a.spent)} ₽\n`;
       msg += `   <b>К выплате: ${finance.fmt(a.total)} ₽</b>\n`;
       msg += `   Реквизиты: ${esc(m.bank_details || 'реквизиты НЕ указаны — запроси в личке')}\n\n`;
-      stats.push(`${m.name}: продаж ${a.sales}, начислено ${a.earned} ₽`);
+      stats.push(`продаж ${a.sales}, начислено ${a.earned} ₽`);
 
       // Участнику — его сумма
       try { await tg.send(m.tg_id, `<b>Итог недели</b> (${periodStart} — ${periodEnd})\n\nТвоя выплата: <b>${finance.fmt(a.total)} ₽</b>\nСводка будет отправлена владельцу. Перевод — вручную.`); } catch (e) { console.error('weekly notification:', e.message); }
@@ -73,7 +73,7 @@ module.exports = async (req, res) => {
     msg += `Копилка: <b>${finance.fmt(piggy)} ₽</b>\nБанк общий: <b>${finance.fmt(bank)} ₽</b>\n\n`;
 
     // Gemini-инсайты
-    if (stats.length && process.env.GEMINI_API_KEY) {
+    if (stats.length && (process.env.GEMINI_API_KEY || process.env.RUSAPIX_API_KEY)) {
       try {
         const insight = await gemini.weekInsights(
           `Неделя ${periodStart}-${periodEnd}. Команда подписок. ${stats.join('; ')}. Копилка ${piggy} ₽, банк ${bank} ₽.`

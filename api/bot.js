@@ -4,7 +4,7 @@
 const sb = require('../lib/supabase');
 const tg = require('../lib/telegram');
 const finance = require('../lib/finance');
-const gemini = require('../lib/gemini');
+const ai = require('../lib/ai-assistant');
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
@@ -78,20 +78,6 @@ async function ensureMenuButton() {
   }
 }
 
-// Пригласительный код: считаем использование и уведомляем владельца
-async function consumeInvite(code, member) {
-  const key = `invite:${String(code).toUpperCase()}`;
-  try {
-    const rows = await sb.select('crm_settings', { key: `eq.${key}`, limit: 1 });
-    const inv = rows[0]?.value;
-    if (!inv || !inv.active || (inv.uses || 0) >= (inv.max_uses || 1)) return null;
-    await sb.insert('crm_settings', [{ key, value: { ...inv, uses: (inv.uses || 0) + 1 } }], true);
-    return { code: key.slice('invite:'.length), left: (inv.max_uses || 1) - (inv.uses || 0) - 1 };
-  } catch {
-    return null;
-  }
-}
-
 const salePlansKeyboard = async () => {
   const plans = await sb.select('plans', { is_active: 'eq.true', order: 'sort.asc' });
   return {
@@ -139,17 +125,26 @@ async function ownerId() {
 
 // ===== Обработка команды /start =====
 async function handleStart(msg) {
-  const m = await upsertMember(msg.from);
+  if (msg.chat.type && msg.chat.type !== 'private') return;
+  const code = (msg.text || '').trim().split(/\s+/)[1] || '';
+  let m = await getMember(msg.from.id);
+  let inv = null;
+  if (!m && OWNER_ID && String(msg.from.id) === String(OWNER_ID)) m = await upsertMember(msg.from);
+  if (!m && code) {
+    inv = await sb.rpc('crm_join_by_invite', {
+      p_code: code, p_tg_id: msg.from.id,
+      p_name: [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username || `id${msg.from.id}`,
+      p_username: msg.from.username || '',
+    });
+    m = inv?.member;
+  }
+  if (!m) return tg.send(msg.chat.id, 'Доступ только по действующей пригласительной ссылке от владельца.', { reply_markup: { remove_keyboard: true } });
   if (!m.is_active) return tg.send(msg.chat.id, 'Доступ к CRM отключён владельцем.', { reply_markup: { remove_keyboard: true } });
-  // Пригласительный код: /start ABC123 (ссылка из CRM → Профиль)
-  const code = (msg.text || '').trim().split(/\s+/)[1];
-  if (code) {
-    const inv = await consumeInvite(code, m);
-    if (inv) {
-      const owner = OWNER_ID || await ownerId();
-      if (owner && Number(owner) !== m.tg_id) {
-        await tg.send(owner, `По ссылке ${inv.code} в команду вступил <b>${esc(m.name)}</b>${m.username ? ` (@${m.username})` : ''}. Осталось попыток: ${inv.left}.`);
-      }
+  if (inv?.joined) {
+    const owner = OWNER_ID || await ownerId();
+    if (owner && Number(owner) !== Number(m.tg_id)) {
+      try { await tg.send(owner, `По приглашению в команду вступил <b>${esc(m.name)}</b>. Осталось использований: ${inv.left}.`); }
+      catch (e) { console.error('invite notification:', e.message); }
     }
   }
   let text;
@@ -160,7 +155,7 @@ async function handleStart(msg) {
       `<b>Продана подписка</b> — зафиксировать покупку. Бот разложит деньги (копилка + доли) и уведомит команду.\n` +
       `<b>Задачи</b> — в мини-аппе создаёшь задачи на день, бот напомнит о дедлайнах.\n` +
       `<b>Банк</b> — доходы, расходы и копилка. В воскресенье пришлю сводку выплат с реквизитами.\n` +
-      `<b>/ai + текст</b> — создать задачи обычным языком: «/ai Дарья: обзвон 20 лидов до завтра».\n\n` +
+      `<b>/ai + текст</b> — посмотреть данные, предложить задачу или изменить тариф с подтверждением.\n\n` +
       `Доли участников и тарифы настраиваются в мини-аппе → Профиль.`;
   } else {
     text =
@@ -171,7 +166,10 @@ async function handleStart(msg) {
   if (m.role === 'owner' && !APP_URL.startsWith('https://')) text += `\n\n<i>Кнопка мини-аппа не появится, пока не задана переменная APP_URL в настройках Vercel.</i>`;
   // У существующих пользователей может сохраниться старая reply-клавиатура.
   await tg.send(msg.chat.id, 'Меню теперь под сообщением ↓', { reply_markup: { remove_keyboard: true } });
-  await tg.sendAnimation(msg.chat.id, ANIM.welcome, text, { reply_markup: mainKeyboard(m.role === 'owner') });
+  const extra = { reply_markup: mainKeyboard(m.role === 'owner') };
+  const banner = process.env.START_BANNER_URL || '';
+  if (banner.startsWith('https://')) await tg.sendPhoto(msg.chat.id, banner, text, extra);
+  else await tg.send(msg.chat.id, text, extra);
 }
 
 // ===== Текстовые сообщения =====
@@ -262,40 +260,20 @@ async function handleMessage(msg) {
   }
 
   if (isOwner && text.startsWith('/ai ')) {
+    if (msg.chat.type && msg.chat.type !== 'private') return tg.send(chatId, 'Команда AI доступна только в личном чате с ботом.');
     try {
-      const prompt = text.slice('/ai '.length);
-      await tg.send(chatId, 'Думаю…');
-    const members = await getMembers(false);
-    const names = members.map((m) => m.name);
-    if (/задач|созда/i.test(prompt) || names.some((n) => n && prompt.includes(n))) {
-      const parsed = await gemini.parseTasks(prompt, names);
-      if (parsed && parsed.length) {
-        const map = Object.fromEntries(names.map((n) => [n.toLowerCase(), (members.find((m) => m.name === n) || {}).tg_id]));
-        let created = 0;
-        for (const task of parsed) {
-          let deadline = null;
-          if (task.deadline) {
-            const d = new Date(task.deadline.replace(' ', 'T'));
-            if (!isNaN(d)) deadline = d.toISOString();
-          }
-          await createTask({
-            title: task.title,
-            assigneeTg: task.assignee ? map[task.assignee.toLowerCase()] : null,
-            deadline,
-            needsReport: task.needs_report !== false,
-            createdBy: from.id,
-          });
-          created++;
-        }
-        return tg.send(chatId, `Создал задач: <b>${created}</b>. Уведомления отправлены.`);
-      }
-    }
-    const answer = await gemini.ask(prompt, {
-      system: 'Ты помощник внутри CRM-бота команды по подпискам. Отвечай кратко и по делу на русском.',
-    });
-    return tg.send(chatId, answer ? `${esc(answer)}` : 'GEMINI_API_KEY не настроен — добавь ключ в настройках Vercel.');
+      try { await tg.call('sendChatAction', { chat_id: chatId, action: 'typing' }); } catch {}
+      const result = await ai.propose(text.slice(4));
+      if (!result.action) return tg.send(chatId, esc(result.answer));
+      const prepared = await ai.prepare(result.action);
+      if (prepared.text) return tg.send(chatId, esc(prepared.text.slice(0, 3000)));
+      const nonce = await ai.savePending(chatId, from.id, prepared.action);
+      return tg.send(chatId, `${esc(result.answer)}\n\n<b>Подтвердите изменение:</b>\n${esc(ai.preview(prepared.action))}`, {
+        reply_markup: { inline_keyboard: [[{text:'Подтвердить',callback_data:`ai_confirm:${nonce}`},{text:'Отмена',callback_data:`ai_cancel:${nonce}`}]] },
+      });
     } catch (e) {
-      return tg.send(chatId, `AI недоступен: ${String(e.message).slice(0, 200)}`);
+      console.error('AI error:', e.message);
+      return tg.send(chatId, `AI недоступен: ${esc(String(e.message).slice(0, 200))}`);
     }
   }
 
@@ -368,6 +346,17 @@ async function handleCallback(cb) {
   const chatId = cb.message.chat.id;
   const from = cb.from;
   const [action, arg] = cb.data.split(':');
+
+  if (action === 'ai_confirm' || action === 'ai_cancel') {
+    const member = await getMember(from.id);
+    if (!member?.is_active || member.role !== 'owner' || (cb.message.chat.type && cb.message.chat.type !== 'private')) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Действие недоступно' });
+    const pending = await ai.takePending(chatId, from.id, arg || '');
+    if (!pending) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Запрос устарел или уже обработан' });
+    await tg.call('answerCallbackQuery', { callback_query_id: cb.id });
+    if (action === 'ai_cancel') return tg.send(chatId, 'Изменение отменено.');
+    try { await ai.execute(pending, createTask, from.id); return tg.send(chatId, 'Изменение сохранено в CRM.'); }
+    catch (e) { return tg.send(chatId, `Не удалось сохранить: ${esc(String(e.message).slice(0,200))}`); }
+  }
 
   if (action === 'menu') {
     const member = await getMember(from.id);
@@ -454,4 +443,4 @@ async function botHandler(req, res) {
 
 // Хелперы нужны мини-аппу (api/miniapp.js) и cron-функциям
 module.exports = botHandler;
-Object.assign(module.exports, { createTask, recordSaleAndNotify, ownerId, getMember, getMembers, consumeInvite });
+Object.assign(module.exports, { createTask, recordSaleAndNotify, ownerId, getMember, getMembers });

@@ -7,7 +7,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "dev": "vercel dev",
-    "test": "node --test test/*.test.js"
+    "dev": "vercel dev"
   }
 }

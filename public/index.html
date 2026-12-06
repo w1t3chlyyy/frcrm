@@ -205,9 +205,22 @@
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabbar{background:#303030}}
   @media(max-width:350px){.app{padding-left:16px;padding-right:16px}.home-metric .num{font-size:24px}.tab{font-size:9px}}
 
+  /* Первичная загрузка: маскот тот же, что на главной, затем перелетает в своё место. */
+  body.initial-loading .app,body.initial-loading .tabbar{filter:blur(7px);pointer-events:none}
+  body.initial-loading .home-mascot{visibility:hidden}
+  .loading-screen{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.57);display:grid;place-items:center;transition:opacity .35s ease;pointer-events:auto}
+  .loading-screen.finished{opacity:0;pointer-events:none}
+  .loading-content{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);width:160px;text-align:center}
+  .loading-duck{width:138px;height:138px;object-fit:contain;display:block;margin:0 auto 18px}
+  .loading-track{height:4px;border-radius:9px;background:#383838;overflow:hidden}
+  .loading-track::after{content:"";display:block;width:38%;height:100%;background:#FF6B00;border-radius:9px;animation:load-move 1.2s ease-in-out infinite alternate}
+  .loading-label{font-size:13px;color:#bcbcbc;margin-top:10px}
+  @keyframes load-move{from{transform:translateX(0)}to{transform:translateX(165%)}}
+  @media(prefers-reduced-motion:reduce){.loading-track::after{animation:none;width:55%}}
+
 </style>
 </head>
-<body>
+<body class="initial-loading">
 <div class="ambient"></div>
 <div class="join-gate" id="joinGate"></div>
 <div class="app">
@@ -229,6 +242,7 @@
       <div class="detail">Подписок за месяц: <span id="monthSales">—</span></div>
     </div>
 
+    <div id="syncWarning"></div>
     <div class="home-actions" id="homeActions"></div>
     <div class="section-title">Последние продажи</div>
     <div id="recentSales"></div>
@@ -344,6 +358,9 @@
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="sheet" id="sheet"><div class="grabber"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
+<div class="loading-screen" id="loadingScreen" role="status" aria-live="polite" aria-label="Загрузка данных">
+  <div class="loading-content"><picture><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img class="loading-duck" src="animations/mini_1.png" alt=""></picture><div class="loading-track"></div><div class="loading-label">Загружаем данные</div></div>
+</div>
 
 <script>
 /* ================= КАРКАС ================= */
@@ -381,14 +398,16 @@ let S = null;
 
 async function refresh(){
   const r = await api('state');
-  if (r.needs_registration) return showJoinGate();
+  if (r.needs_registration) { showJoinGate(); return false; }
   if (r.ok === false) {
     if (r.error === 'unauthorized') showAuthGate(r.code);
+    else if (!S) { $('#joinGate').innerHTML = `<div style="margin:16vh auto 0;max-width:360px"><div style="font-size:20px;font-weight:800">Не удалось загрузить данные</div><div class="sub" style="margin:12px 0 22px">${esc(r.error || 'Проверьте соединение и попробуйте снова.')}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`; $('#joinGate').classList.add('on'); }
     else toast(r.error || 'Ошибка загрузки');
-    return;
+    return false;
   }
   $('#joinGate').classList.remove('on');
   S = r; renderAll();
+  return true;
 }
 window.refresh = refresh;
 
@@ -420,6 +439,8 @@ function renderAll(){
   if (!S) return;
   const me = S.me;
   const isOwner = me.role === 'owner';
+  const pending = isOwner ? (S.syncPending || []) : [];
+  $('#syncWarning').innerHTML = pending.length ? `<div class="glass card" role="status"><b>Ожидают обработки оплаты: ${pending.length}${pending.length===20 ? '+' : ''}</b><div class="sub" style="margin-top:6px">${esc(pending.find(x=>x.last_error)?.last_error || 'CRM повторит обработку автоматически.')}</div></div>` : '';
   $('#hello').textContent = `Привет, ${me.name.split(' ')[0]}`;
 
   // ---- Главная ----
@@ -850,7 +871,18 @@ if (tg){
   tg.BackButton?.onClick?.(closeSheet);
   tg.onEvent?.('backButtonClicked', closeSheet);
 }
-refresh();
+async function finishInitialLoading(ok){
+  const overlay=$('#loadingScreen'), duck=overlay.querySelector('.loading-duck'), target=$('.home-mascot');
+  if(ok && target && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && duck.animate){
+    const from=duck.getBoundingClientRect(), to=target.getBoundingClientRect();
+    overlay.querySelector('.loading-track').style.opacity='0'; overlay.querySelector('.loading-label').style.opacity='0';
+    const animation=duck.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${to.left+to.width/2-from.left-from.width/2}px,${to.top+to.height/2-from.top-from.height/2}px) scale(${to.width/from.width})`}],{duration:550,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+    try { await animation.finished; } catch(e) {}
+  }
+  document.body.classList.remove('initial-loading');
+  overlay.classList.add('finished'); setTimeout(()=>overlay.remove(),400);
+}
+refresh().then(finishInitialLoading).catch(()=>finishInitialLoading(false));
 
 </script>
 </body>

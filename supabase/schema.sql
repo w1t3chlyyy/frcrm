@@ -107,7 +107,7 @@ create table if not exists crm_settings (
 insert into plans (name, price, piggy_amount, sort)
 select seed.name, seed.price, seed.piggy_amount, seed.sort
 from (values ('Start',990,100,1), ('Pro',1990,200,2), ('Premium',3150,300,3)) as seed(name,price,piggy_amount,sort)
-where not exists (select 1 from plans where plans.name = seed.name);
+where not exists (select 1 from plans where lower(btrim(plans.name)) = lower(btrim(seed.name)));
 
 -- Источник цен уже настроен на тарифы frccd
 insert into crm_settings (key, value) values

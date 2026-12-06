@@ -45,29 +45,30 @@ module.exports = async (req, res) => {
         // Цены тарифов подтягиваются из таблицы проекта frccd (если настроен источник)
         await require('../lib/plans-sync').syncPlans();
         const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-        const accrual = await finance.memberAccrual(tgId, weekAgo, new Date().toISOString());
-        const myTasks = await sb.select('tasks', { assignee_tg: `eq.${tgId}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 20 });
-        const recentSales = await sb.select('sales', { order: 'created_at.desc', limit: 10 });
-        const piggy = await finance.piggyBalance();
-        const bank = await finance.bankBalance();
-        const plans = await sb.select('plans', { is_active: 'eq.true', order: 'sort.asc' });
         const moscow = new Date(Date.now() + 3 * 3600000);
         const monthStart = new Date(Date.UTC(moscow.getUTCFullYear(), moscow.getUTCMonth(), 1) - 3 * 3600000).toISOString();
-        const monthSales = await sb.selectAll('sales', { created_at: `gte.${monthStart}`, order: 'created_at.desc' });
-        const members = isOwner ? await sb.select('members', { order: 'role.desc' }) : undefined;
-        const tasksAll = isOwner ? await sb.select('tasks', { status: 'in.(open,reported)', order: 'deadline.asc', limit: 30 }) : undefined;
-        const bankTx = await sb.select('bank_tx', { order: 'created_at.desc', limit: 30 });
-        const myPayouts = await sb.select('payouts', { member_tg: `eq.${tgId}`, order: 'period_end.desc', limit: 5 });
-        const pendingPayouts = isOwner ? await sb.select('payouts', { status: 'eq.pending', order: 'period_end.desc' }) : undefined;
-        const source = isOwner ? await require('../lib/plans-sync').getSource().catch(() => ({})) : {};
-        const invites = isOwner
-          ? (await sb.select('crm_settings', { key: 'like.invite:*', order: 'key.asc' })).map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }))
-          : undefined;
-        const botName = isOwner ? await botUsername().catch(() => null) : null;
+        const [accrual,myTasks,recentSales,piggy,bank,plans,monthSales,members,tasksAll,bankTx,myPayouts,pendingPayouts,source,inviteRows,botName,syncPending] = await Promise.all([
+          finance.memberAccrual(tgId, weekAgo, new Date().toISOString()),
+          sb.select('tasks', { assignee_tg: `eq.${tgId}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 20 }),
+          sb.select('sales', { order: 'created_at.desc', limit: 10 }),
+          finance.piggyBalance(), finance.bankBalance(),
+          sb.select('plans', { is_active: 'eq.true', order: 'sort.asc' }),
+          sb.selectAll('sales', { created_at: `gte.${monthStart}`, order: 'created_at.desc' }),
+          isOwner ? sb.select('members', { order: 'role.desc' }) : undefined,
+          isOwner ? sb.select('tasks', { status: 'in.(open,reported)', order: 'deadline.asc', limit: 30 }) : undefined,
+          sb.select('bank_tx', { order: 'created_at.desc', limit: 30 }),
+          sb.select('payouts', { member_tg: `eq.${tgId}`, order: 'period_end.desc', limit: 5 }),
+          isOwner ? sb.select('payouts', { status: 'eq.pending', order: 'period_end.desc' }) : undefined,
+          isOwner ? require('../lib/plans-sync').getSource().catch(() => ({})) : {},
+          isOwner ? sb.select('crm_settings', { key: 'like.invite:*', order: 'key.asc' }) : undefined,
+          isOwner ? botUsername().catch(() => null) : null,
+          isOwner ? sb.select('crm_payment_events', { sale_id:'is.null', select:'payment_id,last_error', order:'created_at.asc', limit:20 }).catch(() => []) : undefined,
+        ]);
+        const invites = inviteRows?.map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }));
         return res.json({
           ok: true,
           me, members, plans,
-          plansSource: source.table || null,
+          plansSource: source.table || null, syncPending,
           invites, botUsername: botName,
           accrual, myTasks, tasksAll,
           recentSales: recentSales.map(publicSale), monthSales: monthSales.slice(0, 10).map(publicSale), monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),

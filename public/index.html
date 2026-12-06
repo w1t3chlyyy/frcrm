@@ -229,7 +229,7 @@
   <section class="view on" id="v-home">
     <header class="home-intro">
       <picture class="duck home-mascot"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
-      <h1>CRM</h1>
+      <h1>CRM команды</h1>
       <div class="sub" id="hello">Привет</div>
     </header>
 
@@ -242,6 +242,8 @@
       <div class="detail">Подписок за месяц: <span id="monthSales">—</span></div>
     </div>
 
+    <div class="section-title">Выручка проекта</div>
+    <div class="glass card"><div class="row spread"><span>За месяц</span><b id="revenueMonth">—</b></div><div class="row spread" style="margin-top:12px"><span>За всё время</span><b id="revenueAll">—</b></div><div class="sub" style="margin-top:10px">По продажам, записанным в CRM · без вычета расходов</div></div>
     <div id="syncWarning"></div>
     <div class="home-actions" id="homeActions"></div>
     <div class="section-title">Последние продажи</div>
@@ -447,6 +449,8 @@ function renderAll(){
   $('#weekTotal').textContent = `${fmt(S.accrual.total)} ₽`;
   $('#piggyHome').textContent = `${fmt(S.piggy)} ₽`;
   $('#monthSales').textContent = S.monthSalesCount;
+  $('#revenueMonth').textContent = S.revenue ? `${fmt(S.revenue.month)} ₽` : '—';
+  $('#revenueAll').textContent = S.revenue ? `${fmt(S.revenue.all_time)} ₽` : '—';
   $('#homeActions').innerHTML = isOwner
     ? `<button class="btn" onclick="sheetSale()">Продана подписка</button>`
     : `<button class="btn" onclick="go('v-tasks')">Мои задачи</button>`;

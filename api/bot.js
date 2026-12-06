@@ -5,6 +5,7 @@ const sb = require('../lib/supabase');
 const tg = require('../lib/telegram');
 const finance = require('../lib/finance');
 const ai = require('../lib/ai-assistant');
+const content = require('../lib/content-work');
 const { waitUntil } = require('@vercel/functions');
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
@@ -63,6 +64,7 @@ const mainKeyboard = (isOwner) => ({
   inline_keyboard: [
     ...(APP_URL.startsWith('https://') ? [[{ text: 'Открыть CRM', web_app: { url: APP_URL } }]] : []),
     ...(isOwner ? [[{ text: 'Продана подписка', callback_data: 'menu:sale' }]] : []),
+    [{ text: 'Работа с контентом', callback_data: 'menu:content' }],
     [{ text: 'Мои задачи', callback_data: 'menu:tasks' }, { text: 'Баланс', callback_data: 'menu:balance' }],
   ],
 });
@@ -182,9 +184,34 @@ async function handleMessage(msg) {
   if (text.startsWith('/start')) return handleStart(msg);
 
   const me = await getMember(from.id);
-  if (!me) return handleStart(msg);
+  if (!me) return tg.send(chatId, 'Доступ только по действующей пригласительной ссылке от владельца.');
   if (!me.is_active) return tg.send(chatId, 'Доступ к CRM отключён владельцем.');
   const isOwner = me.role === 'owner';
+
+  if ((msg.chat.type === 'private' || !msg.chat.type) && text === 'Работа с контентом') {
+    const styleInfo = isOwner ? 'Чтобы добавить старый пример, перешли пост боту и ответь на него командой /пример. Для новых постов подключи канал в настройках.' : 'Примеры и подключение канала настраивает владелец.';
+    return tg.send(chatId, `<b>Работа с контентом</b>\n\n/post тема — подготовить пост в стиле канала.\n/article площадка и тема — статья DOCX с баннером под каждый абзац.\n\n${styleInfo} Черновики бот отправляет тебе, не публикует.`, {reply_markup:{inline_keyboard:[[{text:'Как написать пост',callback_data:'content:post'},{text:'Как написать статью',callback_data:'content:article'}]]}});
+  }
+  if (isOwner && (msg.chat.type === 'private' || !msg.chat.type) && /^\/channelid(?:@\w+)?$/i.test(text)) {
+    const f = msg.reply_to_message;
+    const chat = f?.forward_origin?.chat || f?.forward_from_chat;
+    if (chat?.type === 'channel' && /^-100\d+$/.test(String(chat.id))) return tg.send(chatId, `ID канала для CONTENT_CHANNEL_ID: <code>${esc(chat.id)}</code>`);
+    return tg.send(chatId, 'Перешлите пост из канала и ответьте на него командой /channelid. Если источник скрыт, ID таким способом определить не получится.');
+  }
+  if (isOwner && (msg.chat.type === 'private' || !msg.chat.type) && /^\/пример(?:@\w+)?$/.test(text)) {
+    try { await content.rememberExample(msg); return tg.send(chatId,'Пример сохранён для стиля.'); }
+    catch (e) { return tg.send(chatId,esc(e.message)); }
+  }
+  if ((msg.chat.type === 'private' || !msg.chat.type) && /^\/(?:post|article)(?:@\w+)?(?:\s|$)/i.test(text)) {
+    const match = text.match(/^\/(post|article)(?:@\w+)?\s+([\s\S]+)/i);
+    if (!match || !match[2].trim() || match[2].length>3000) return tg.send(chatId,'Укажите тему после команды, до 3000 символов. Например: /post обновление Fracs');
+    await tg.send(chatId, 'Готовлю черновик. Это может занять несколько минут.');
+    try {
+      if (match[1].toLowerCase()==='post') await content.generatePost(chatId,match[2].trim());
+      else await content.generateArticle(chatId,match[2].trim());
+    } catch (e) { console.error('Content generation:',String(e.message).slice(0,200)); await tg.send(chatId,`Не удалось подготовить черновик: ${esc(String(e.message).slice(0,180))}`); }
+    return;
+  }
 
   // Веб-кнопка «Открыть CRM» / «Продана подписка» / «Мои задачи» / «Баланс»
   if (text === 'Открыть CRM') {
@@ -362,9 +389,16 @@ async function handleCallback(cb) {
     }
   }
 
+  if (action === 'content') {
+    const member = await getMember(from.id);
+    if (!member?.is_active || (cb.message.chat.type && cb.message.chat.type !== 'private')) return tg.call('answerCallbackQuery',{callback_query_id:cb.id,text:'Действие недоступно'});
+    await tg.call('answerCallbackQuery',{callback_query_id:cb.id});
+    return tg.send(chatId, arg === 'post' ? 'Напиши: /post тема и пожелания к посту' : 'Напиши: /article Дзен или Хабр, тема и пожелания к статье');
+  }
+
   if (action === 'menu') {
     const member = await getMember(from.id);
-    const text = { sale: 'Продана подписка', tasks: 'Мои задачи', balance: 'Баланс' }[arg];
+    const text = { sale: 'Продана подписка', tasks: 'Мои задачи', balance: 'Баланс', content: 'Работа с контентом' }[arg];
     if (!member?.is_active || !text || (arg === 'sale' && member.role !== 'owner') || (cb.message.chat.type && cb.message.chat.type !== 'private')) {
       return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Действие недоступно' });
     }
@@ -429,7 +463,7 @@ async function botHandler(req, res) {
     update = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     // Подтверждаем Telegram быстро, а длительный запрос AI исполняем после ответа.
     // Маркер update_id защищает от повторной обработки при повторах webhook.
-    if (update.message && /^\/ai\s/.test(update.message.text || '')) {
+    if (update.message && /^\/(?:ai|post|article)(?:@\w+)?\s/i.test(update.message.text || '')) {
       if (!Number.isSafeInteger(update.update_id) || update.update_id < 0) return res.status(400).json({ ok: false });
       try {
         await sb.insert('crm_settings', [{ key: `ai_update:${update.update_id}`, value: { received_at: new Date().toISOString() } }]);
@@ -444,12 +478,13 @@ async function botHandler(req, res) {
           const fromId = update.message?.from?.id;
           const chatId = update.message?.chat?.id;
           const me = fromId && await getMember(fromId);
-          if (chatId && me?.is_active && me.role === 'owner') await tg.send(chatId, 'Не удалось обработать запрос. Попробуйте ещё раз.');
+          if (chatId && me?.is_active && (me.role === 'owner' || /^\/(?:post|article)(?:@\w+)?\s/i.test(update.message?.text || ''))) await tg.send(chatId, 'Не удалось обработать запрос. Попробуйте ещё раз.');
         } catch (notifyError) { console.error('AI error notification failed:', String(notifyError.message).slice(0, 120)); }
       }));
       return res.status(200).json({ ok: true });
     }
-    if (update.message) await handleMessage(update.message);
+    if (update.channel_post || update.edited_channel_post) await content.rememberChannelPost(update.channel_post || update.edited_channel_post);
+    else if (update.message) await handleMessage(update.message);
     else if (update.callback_query) await handleCallback(update.callback_query);
     res.status(200).json({ ok: true });
   } catch (e) {

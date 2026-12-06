@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
         const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
         const moscow = new Date(Date.now() + 3 * 3600000);
         const monthStart = new Date(Date.UTC(moscow.getUTCFullYear(), moscow.getUTCMonth(), 1) - 3 * 3600000).toISOString();
-        const [accrual,myTasks,recentSales,piggy,bank,plans,monthSales,members,tasksAll,bankTx,myPayouts,pendingPayouts,source,inviteRows,botName,syncPending] = await Promise.all([
+        const [accrual,myTasks,recentSales,piggy,bank,plans,monthSales,members,tasksAll,bankTx,myPayouts,pendingPayouts,source,inviteRows,botName,syncPending,revenue] = await Promise.all([
           finance.memberAccrual(tgId, weekAgo, new Date().toISOString()),
           sb.select('tasks', { assignee_tg: `eq.${tgId}`, status: 'in.(open,reported)', order: 'deadline.asc', limit: 20 }),
           sb.select('sales', { order: 'created_at.desc', limit: 10 }),
@@ -63,6 +63,7 @@ module.exports = async (req, res) => {
           isOwner ? sb.select('crm_settings', { key: 'like.invite:*', order: 'key.asc' }) : undefined,
           isOwner ? botUsername().catch(() => null) : null,
           isOwner ? sb.select('crm_payment_events', { sale_id:'is.null', select:'payment_id,last_error', order:'created_at.asc', limit:20 }).catch(() => []) : undefined,
+          sb.rpc('crm_project_revenue', {}).catch(e => { console.error('revenue:', e.message); return null; }),
         ]);
         const invites = inviteRows?.map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }));
         return res.json({
@@ -70,7 +71,7 @@ module.exports = async (req, res) => {
           me, members, plans,
           plansSource: source.table || null, syncPending,
           invites, botUsername: botName,
-          accrual, myTasks, tasksAll,
+          accrual, myTasks, tasksAll, revenue,
           recentSales: recentSales.map(publicSale), monthSales: monthSales.slice(0, 10).map(publicSale), monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
           piggy, bank, bankTx, myPayouts, pendingPayouts,
         });

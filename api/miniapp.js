@@ -146,9 +146,9 @@ module.exports = async (req, res) => {
         if (table) {
           const rows = await sb.select(table, { limit: 1 });
           if (!Array.isArray(rows)) throw new Error('Таблица не найдена в Supabase');
-          await sb.insert('settings', [{ key: 'plans_source', value: { table } }], true);
+          await sb.insert('crm_settings', [{ key: 'plans_source', value: { table } }], true);
         } else {
-          await sb.remove('settings', { key: 'eq.plans_source' });
+          await sb.remove('crm_settings', { key: 'eq.plans_source' });
         }
         const changed = table ? await require('../lib/plans-sync').syncPlans() : null;
         return res.json({ ok: true, changed: changed ? changed.changed : 0 });

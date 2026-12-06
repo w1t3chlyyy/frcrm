@@ -18,15 +18,15 @@ const ANIM = {
 
 // Диалоги храним в settings (Vercel-функции stateless)
 async function getConv(chatId) {
-  const rows = await sb.select('settings', { key: `eq.conv:${chatId}`, limit: 1 });
+  const rows = await sb.select('crm_settings', { key: `eq.conv:${chatId}`, limit: 1 });
   return rows[0]?.value || null;
 }
 async function setConv(chatId, value) {
   if (value === null) {
-    await sb.remove('settings', { key: `eq.conv:${chatId}` });
+    await sb.remove('crm_settings', { key: `eq.conv:${chatId}` });
     return;
   }
-  await sb.insert('settings', [{ key: `conv:${chatId}`, value }], true);
+  await sb.insert('crm_settings', [{ key: `conv:${chatId}`, value }], true);
 }
 
 async function getMembers(activeOnly = true) {

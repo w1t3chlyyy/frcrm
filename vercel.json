@@ -15,7 +15,19 @@
     }
   ],
   "functions": {
-    "api/*.js": {
+    "api/bot.js": {
+      "maxDuration": 240
+    },
+    "api/cron-daily.js": {
+      "maxDuration": 30
+    },
+    "api/cron-weekly.js": {
+      "maxDuration": 30
+    },
+    "api/cron-payments.js": {
+      "maxDuration": 30
+    },
+    "api/miniapp.js": {
       "maxDuration": 30
     }
   }

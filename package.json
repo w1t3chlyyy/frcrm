@@ -4,9 +4,12 @@
   "private": true,
   "description": "CRM-бот команды с мини-аппом: подписки, банк, копилка, задачи, выплаты",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.12.1"
   }
 }

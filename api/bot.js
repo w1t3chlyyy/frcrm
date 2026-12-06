@@ -5,6 +5,7 @@ const sb = require('../lib/supabase');
 const tg = require('../lib/telegram');
 const finance = require('../lib/finance');
 const ai = require('../lib/ai-assistant');
+const { waitUntil } = require('@vercel/functions');
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
@@ -423,6 +424,28 @@ async function botHandler(req, res) {
   try {
     await ensureMenuButton();
     update = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    // Подтверждаем Telegram быстро, а длительный запрос AI исполняем после ответа.
+    // Маркер update_id защищает от повторной обработки при повторах webhook.
+    if (update.message && /^\/ai\s/.test(update.message.text || '')) {
+      if (!Number.isSafeInteger(update.update_id) || update.update_id < 0) return res.status(400).json({ ok: false });
+      try {
+        await sb.insert('crm_settings', [{ key: `ai_update:${update.update_id}`, value: { received_at: new Date().toISOString() } }]);
+      } catch (e) {
+        if (/^Supabase insert crm_settings: 409\b/.test(String(e.message))) return res.status(200).json({ ok: true });
+        console.error('AI update registration failed:', e.message);
+        return res.status(503).json({ ok: false });
+      }
+      waitUntil(handleMessage(update.message).catch(async (e) => {
+        console.error('AI background error:', String(e.message).slice(0, 200));
+        try {
+          const fromId = update.message?.from?.id;
+          const chatId = update.message?.chat?.id;
+          const me = fromId && await getMember(fromId);
+          if (chatId && me?.is_active && me.role === 'owner') await tg.send(chatId, 'Не удалось обработать запрос. Попробуйте ещё раз.');
+        } catch (notifyError) { console.error('AI error notification failed:', String(notifyError.message).slice(0, 120)); }
+      }));
+      return res.status(200).json({ ok: true });
+    }
     if (update.message) await handleMessage(update.message);
     else if (update.callback_query) await handleCallback(update.callback_query);
     res.status(200).json({ ok: true });

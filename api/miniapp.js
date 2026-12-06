@@ -59,12 +59,12 @@ module.exports = async (req, res) => {
         const invites = isOwner
           ? (await sb.select('crm_settings', { key: 'like.invite:*', order: 'key.asc' })).map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }))
           : undefined;
-        const botUsername = isOwner ? await botUsername().catch(() => null) : null;
+        const botName = isOwner ? await botUsername().catch(() => null) : null;
         return res.json({
           ok: true,
           me, members, plans,
           plansSource: source.table || null,
-          invites, botUsername,
+          invites, botUsername: botName,
           accrual, myTasks, tasksAll,
           recentSales, monthSalesCount: monthSales.length, monthSalesSum: monthSales.reduce((s, x) => s + Number(x.amount), 0),
           piggy, bank, bankTx, myPayouts, pendingPayouts,

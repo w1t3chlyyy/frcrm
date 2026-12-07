@@ -173,7 +173,7 @@
     font-size:13px;font-weight:650;font-family:var(--font);cursor:pointer;transition:all .2s}
   .seg button.on{background:var(--glass-strong);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
   .join-gate{display:none;position:fixed;inset:0;z-index:60;background:var(--bg);padding:32px 24px;text-align:center}
-  .join-gate.on{display:block}
+  .join-gate.on{display:block;overflow-y:auto}
   @media (max-width:380px){.duck{width:98px;height:98px}.grid3{gap:8px}}
 
   /* Референс Telegram: тёмное полотно и простые поверхности. Стекло — только плавающая навигация. */
@@ -229,7 +229,7 @@
   <section class="view on" id="v-home">
     <header class="home-intro">
       <picture class="duck home-mascot"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
-      <h1>CRM</h1>
+      <h1>CRM команды</h1>
       <div class="sub" id="hello">Привет</div>
     </header>
 
@@ -252,9 +252,9 @@
 
   <!-- ================= ПОДПИСКИ ================= -->
   <section class="view" id="v-plans">
-    <div style="padding:14px 2px 16px">
-      <div class="overline">Магазин</div>
-      <div class="h1" style="margin-top:5px">Подписки</div>
+    <div class="row spread" style="padding:14px 2px 16px">
+      <div><div class="overline">Магазин</div><div class="h1" style="margin-top:5px">Подписки</div></div>
+      <picture class="duck sm" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_detective.png"><source type="image/webp" srcset="animations/new_detective.webp"><img src="animations/new_detective.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
     </div>
     <div id="plansList"></div>
     <div class="section-title">Продажи за месяц</div>
@@ -300,7 +300,7 @@
     </div>
     <div id="tasksList"></div>
     <div id="tasksEmpty" style="display:none" class="center" >
-      <picture class="duck" style="margin:26px auto 8px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_5.png"><source type="image/webp" srcset="animations/duck_5.webp"><img src="animations/duck_5.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+      <picture class="duck" style="margin:26px auto 8px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_nod.png"><source type="image/webp" srcset="animations/new_nod.webp"><img src="animations/new_nod.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <div style="font-weight:750;font-size:16px;margin-top:4px">Задач нет</div>
       <div class="sub" style="margin-top:5px;max-width:240px;margin-inline:auto">На сегодня всё свободно. Отдыхай — новые задачи придут уведомлением.</div>
     </div>
@@ -374,6 +374,8 @@ const fmt = (n) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const initials = (name) => (name||'•').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 
+function gateDuck(name){ return `<picture class="duck" style="margin:0 auto 12px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_${name}.png"><source type="image/webp" srcset="animations/new_${name}.webp"><img src="animations/new_${name}.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>`; }
+
 function toast(html){ const t=$('#toast'); t.innerHTML=esc(html).replace(/&lt;(\/?)b&gt;/g, '<$1b>'); t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheetBg').classList.add('on'); $('#sheet').classList.add('on'); }
 function closeSheet(){ $('#sheetBg').classList.remove('on'); $('#sheet').classList.remove('on'); }
@@ -403,7 +405,7 @@ async function refresh(){
   if (r.needs_registration) { showJoinGate(); return false; }
   if (r.ok === false) {
     if (r.error === 'unauthorized') showAuthGate(r.code);
-    else if (!S) { $('#joinGate').innerHTML = `<div style="margin:16vh auto 0;max-width:360px"><div style="font-size:20px;font-weight:800">Не удалось загрузить данные</div><div class="sub" style="margin:12px 0 22px">${esc(r.error || 'Проверьте соединение и попробуйте снова.')}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`; $('#joinGate').classList.add('on'); }
+    else if (!S) { $('#joinGate').innerHTML = `<div style="margin:10vh auto 0;max-width:360px">${gateDuck('surprised')}<div style="font-size:20px;font-weight:800">Не удалось загрузить данные</div><div class="sub" style="margin:12px 0 22px">${esc(r.error || 'Проверьте соединение и попробуйте снова.')}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`; $('#joinGate').classList.add('on'); }
     else toast(r.error || 'Ошибка загрузки');
     return false;
   }
@@ -422,14 +424,15 @@ function showAuthGate(code){
       : code === 'INIT_DATA_INVALID'
         ? 'Не удалось проверить данные Telegram. Закройте CRM и откройте её снова кнопкой под сообщением бота. Если ошибка повторяется, сообщите владельцу.'
         : 'Telegram не передал данные для входа. Закройте CRM, отправьте боту /start и откройте её кнопкой «Открыть CRM» под его сообщением, не старой клавиатурой.';
-  $('#joinGate').innerHTML = `<div style="margin:16vh auto 0;max-width:360px"><div style="font-size:20px;font-weight:800">Не удалось войти</div><div class="sub" style="margin:12px 0 22px">${message}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`;
+  $('#joinGate').innerHTML = `<div style="margin:10vh auto 0;max-width:360px">${gateDuck('thinking')}<div style="font-size:20px;font-weight:800">Не удалось войти</div><div class="sub" style="margin:12px 0 22px">${message}</div><button class="btn ghost" onclick="location.reload()">Попробовать снова</button></div>`;
   $('#joinGate').classList.add('on');
 }
 
 // Тебя нет в команде — просим пригласительную ссылку
 function showJoinGate(){
   $('#joinGate').innerHTML = `
-    <div style="margin-top:16vh">
+    <div style="margin:10vh auto 0;max-width:360px">
+      ${gateDuck('shrug')}
       <div style="font-size:20px;font-weight:800">Тебя нет в команде</div>
       <div class="sub" style="margin:12px 0 22px">Попроси у владельца пригласительную ссылку (он создаёт их в CRM → Профиль), открой её и нажми «Start» — бот добавит тебя автоматически.</div>
       <button class="btn ghost" onclick="location.reload()">Обновить</button>

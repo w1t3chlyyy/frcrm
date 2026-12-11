@@ -17,7 +17,7 @@
   "functions": {
     "api/bot.js": {
       "maxDuration": 240,
-      "includeFiles": "assets/fonts/LiberationSans-Bold.ttf"
+      "includeFiles": "assets/**"
     },
     "api/cron-daily.js": {
       "maxDuration": 30

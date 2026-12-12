@@ -8,7 +8,7 @@
 <style>
   /* ============ Дизайн-токены: только чёрный, белый, серый + оранжевый ============ */
   :root{
-    --bg:#000;f
+    --bg:#000;
     --glass:rgba(255,255,255,.07);
     --glass-strong:rgba(255,255,255,.11);
     --stroke:rgba(255,255,255,.14);
@@ -219,6 +219,18 @@
   @keyframes load-move{from{transform:translateX(0)}to{transform:translateX(165%)}}
   @media(prefers-reduced-motion:reduce){.loading-track::after{animation:none;width:55%}}
 
+
+  /* Работа с контентом */
+  .work-entry{width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;margin:16px 0 8px;border:1px solid #3d332c;border-radius:20px;background:linear-gradient(115deg,#2b211b,#1a1a1a 76%);color:#fff;text-align:left;font:inherit;cursor:pointer}
+  .work-entry-icon{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:#ff6b00;color:#17100b;flex:none}
+  .work-entry-icon svg,.work-back svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .work-entry-copy{flex:1;min-width:0}.work-entry-copy strong{display:block;font-size:16px}.work-entry-copy span{display:block;margin-top:5px;color:#c0b9b5;font-size:13px}.work-entry-arrow{color:#ff8a36;font-size:24px}
+  .work-back{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin:14px 0 16px;padding:0 8px 0 0;background:transparent;border:0;color:#dedede;font:inherit;cursor:pointer}
+  .work-heading{font-size:30px;line-height:1.15;letter-spacing:-.03em}.work-description{margin:9px 0 24px;color:#c5c5c5;line-height:1.5;font-size:15px}
+  .work-card{padding:18px;border:1px solid #383838;border-radius:20px;background:#1a1a1a}
+  .work-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}.work-choice button{min-height:48px;padding:10px 8px;border:1px solid #494949;border-radius:12px;background:#292929;color:#eee;font:600 15px var(--font);cursor:pointer}.work-choice button[aria-pressed=true]{color:#ffac70;border-color:#ff6b00;background:#3a2519}
+  .work-label{display:block;margin-bottom:9px;font-size:15px;font-weight:700}.work-topic{width:100%;min-height:130px;resize:vertical;padding:14px;border:1px solid #555;border-radius:12px;background:#101010;color:#fff;font:16px/1.5 var(--font)}.work-topic::placeholder{color:#a8a8a8}.work-hint{color:#bdbdbd;font-size:13px;line-height:1.45;margin:10px 0 18px}.work-card .btn{min-height:52px}.work-status{font-size:14px;color:#dedede;line-height:1.45;margin:14px 0 0}.work-status.error{color:#ff9991}
+
 </style>
 </head>
 <body class="initial-loading">
@@ -243,12 +255,34 @@
       <div class="detail">Подписок за месяц: <span id="monthSales">—</span></div>
     </div>
 
+    <button class="work-entry" type="button" onclick="go('v-work')" aria-label="Работа: создать статью или пост">
+      <span class="work-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></span>
+      <span class="work-entry-copy"><strong>Работа</strong><span>Создавайте статьи и посты с ИИ</span></span><span class="work-entry-arrow" aria-hidden="true">›</span>
+    </button>
     <div class="section-title">Выручка проекта</div>
     <div class="glass card"><div class="row spread"><span>За месяц</span><b id="revenueMonth">—</b></div><div class="row spread" style="margin-top:12px"><span>За всё время</span><b id="revenueAll">—</b></div><div class="sub" style="margin-top:10px">По продажам, записанным в CRM · без вычета расходов</div></div>
     <div id="syncWarning"></div>
     <div class="home-actions" id="homeActions"></div>
     <div class="section-title">Последние продажи</div>
     <div id="recentSales"></div>
+  </section>
+
+  <!-- ================= РАБОТА ================= -->
+  <section class="view" id="v-work">
+    <button class="work-back" type="button" onclick="go('v-home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Главная</button>
+    <h1 class="work-heading">Работа</h1>
+    <p class="work-description">Подготовьте черновик с ИИ. Публикуете только вы.</p>
+    <div class="work-card">
+      <div class="work-choice" aria-label="Тип материала">
+        <button type="button" id="workPost" aria-pressed="true">Пост</button>
+        <button type="button" id="workArticle" aria-pressed="false">Статья</button>
+      </div>
+      <label class="work-label" for="workTopic">Тема и пожелания</label>
+      <textarea id="workTopic" class="work-topic" maxlength="3000" placeholder="Например: расскажи об обновлении Fracs и его преимуществах"></textarea>
+      <p class="work-hint" id="workHint">Пост с форматированием придёт в личный чат с ботом.</p>
+      <button class="btn" id="workGenerate" type="button">Создать пост</button>
+      <p id="workStatus" class="work-status" role="status" aria-live="polite" hidden></p>
+    </div>
   </section>
 
   <!-- ================= ПОДПИСКИ ================= -->
@@ -855,6 +889,35 @@ async function markPaid(id){
   const r = await api('mark_paid', { payout_id: id });
   if (r.ok){ toast('Выплата <b>отмечена</b> ✓'); refresh(); } else toast(r.error || 'Ошибка');
 }
+
+
+/* ================= РАБОТА С КОНТЕНТОМ ================= */
+let workKind = 'post', workBusy = false;
+function setWorkKind(kind){
+  if(workBusy) return;
+  workKind=kind;
+  $('#workPost').setAttribute('aria-pressed',String(kind==='post'));
+  $('#workArticle').setAttribute('aria-pressed',String(kind==='article'));
+  $('#workGenerate').textContent=kind==='post'?'Создать пост':'Создать статью';
+  $('#workHint').textContent=kind==='post'?'Пост с форматированием придёт в личный чат с ботом.':'Статья с баннерами придёт файлом DOCX в личный чат с ботом.';
+  $('#workTopic').placeholder=kind==='post'?'Например: расскажи об обновлении Fracs и его преимуществах':'Например: статья для Дзена о поиске клиентов с помощью Fracs';
+  $('#workStatus').hidden=true;
+}
+$('#workPost').onclick=()=>setWorkKind('post');
+$('#workArticle').onclick=()=>setWorkKind('article');
+$('#workGenerate').onclick=async()=>{
+  if(workBusy) return;
+  const topic=$('#workTopic').value.trim(), status=$('#workStatus');
+  if(!topic){status.textContent='Напишите тему и пожелания.';status.className='work-status error';status.hidden=false;$('#workTopic').focus();return;}
+  workBusy=true;$('#workGenerate').disabled=true;$('#workPost').disabled=true;$('#workArticle').disabled=true;
+  status.className='work-status';status.textContent='Готовим черновик. Это может занять несколько минут — не закрывайте приложение.';status.hidden=false;
+  const result=await api('content_generate',{kind:workKind,topic});
+  workBusy=false;$('#workGenerate').disabled=false;$('#workPost').disabled=false;$('#workArticle').disabled=false;
+  if(result.needs_registration){showJoinGate();return;}
+  if(!result.ok){status.className='work-status error';status.textContent=result.error||'Не удалось подготовить черновик.';return;}
+  status.textContent=workKind==='post'?'Пост готов и отправлен в личный чат с ботом. Проверьте текст перед публикацией.':'Статья готова и отправлена в личный чат с ботом. Проверьте факты и оформление перед публикацией.';
+};
+
 
 /* ================= НАВИГАЦИЯ ================= */
 function go(view){

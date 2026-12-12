@@ -77,6 +77,20 @@ module.exports = async (req, res) => {
         });
       }
 
+      // Черновики только для активных участников CRM; получатель — авторизованный пользователь.
+      case 'content_generate': {
+        const kind = payload.kind;
+        const topic = typeof payload.topic === 'string' ? payload.topic.trim() : '';
+        if (!['post', 'article'].includes(kind) || !topic || topic.length > 3000) throw new Error('Укажите тему до 3000 символов.');
+        const content = require('../lib/content-work');
+        if (kind === 'article') {
+          await content.generateArticle(tgId, topic);
+          return res.json({ ok: true });
+        }
+        await content.generatePost(tgId, topic);
+        return res.json({ ok: true });
+      }
+
       // ---------- Участник ----------
       case 'set_details': {
         await sb.update('members', { bank_details: String(payload.bank_details || '').slice(0, 500) }, { tg_id: `eq.${tgId}` });

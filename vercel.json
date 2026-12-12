@@ -29,7 +29,8 @@
       "maxDuration": 30
     },
     "api/miniapp.js": {
-      "maxDuration": 30
+      "maxDuration": 240,
+      "includeFiles": "assets/**"
     }
   }
 }

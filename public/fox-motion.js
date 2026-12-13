@@ -1,0 +1,8 @@
+/* Анимируем только видимые лисёнки; вне экрана показываем первый PNG-кадр. */
+(function(){
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  var observer=window.IntersectionObserver ? new IntersectionObserver(function(entries){entries.forEach(function(entry){var img=entry.target,source=img.closest('picture')&&img.closest('picture').querySelector('source[data-fox-src]');var play=entry.isIntersecting&&!document.hidden&&!reduced.matches; if(source){if(play) source.setAttribute('srcset',source.dataset.foxSrc);else source.removeAttribute('srcset');} else if(img.dataset.foxMotion){var next=play?img.dataset.foxMotion:img.dataset.foxStill;if(next&&img.getAttribute('src')!==next)img.setAttribute('src',next);} });},{threshold:0.01}) : null;
+  function setup(root){if(!root.querySelectorAll)return;var arr=[];if(root.matches&&root.matches('picture'))arr.push(root);root.querySelectorAll('picture').forEach(function(p){arr.push(p);});arr.forEach(function(p){var img=p.querySelector('img'),s=p.querySelector('source[data-fox-src]');if(!img||img.dataset.foxObserved||(!s&&!img.dataset.foxMotion))return;img.dataset.foxObserved='1';if(observer)observer.observe(img);else if(!reduced.matches){if(s)s.srcset=s.dataset.foxSrc;else img.src=img.dataset.foxMotion;}});}
+  setup(document);new MutationObserver(function(changes){changes.forEach(function(c){c.addedNodes.forEach(function(n){if(n.nodeType===1)setup(n);});});}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('visibilitychange',function(){if(observer)document.querySelectorAll('[data-fox-observed]').forEach(function(img){observer.unobserve(img);observer.observe(img);});});
+})();

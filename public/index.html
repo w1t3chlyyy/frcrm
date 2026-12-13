@@ -241,7 +241,7 @@
   <!-- ================= ГЛАВНАЯ ================= -->
   <section class="view on" id="v-home">
     <header class="home-intro">
-      <picture class="duck home-mascot"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+      <picture class="duck home-mascot"><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" data-fox-src="animations/mini_1.webp"><img src="animations/mini_1.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <h1>CRM</h1>
       <div class="sub" id="hello">Привет</div>
     </header>
@@ -289,7 +289,7 @@
   <section class="view" id="v-plans">
     <div class="row spread" style="padding:14px 2px 16px">
       <div><div class="overline">Магазин</div><div class="h1" style="margin-top:5px">Подписки</div></div>
-      <picture class="duck sm" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_detective.png"><source type="image/webp" srcset="animations/new_detective.webp"><img src="animations/new_detective.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+      <picture class="duck sm" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_detective.png"><source type="image/webp" data-fox-src="animations/new_detective.webp"><img src="animations/new_detective.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
     </div>
     <div id="plansList"></div>
     <div class="section-title">Продажи за месяц</div>
@@ -310,7 +310,7 @@
           <div class="num acc" style="font-size:34px;margin-top:6px" id="piggyBank">—</div>
           <div class="sub" style="margin-top:6px" id="bankTotal">Общий банк: —</div>
         </div>
-        <picture class="duck sm"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_2.png"><source type="image/webp" srcset="animations/duck_2.webp"><img src="animations/duck_2.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+        <picture class="duck sm"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_2.png"><source type="image/webp" data-fox-src="animations/duck_2.webp"><img src="animations/duck_2.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       </div>
     </div>
 
@@ -335,7 +335,7 @@
     </div>
     <div id="tasksList"></div>
     <div id="tasksEmpty" style="display:none" class="center" >
-      <picture class="duck" style="margin:26px auto 8px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_nod.png"><source type="image/webp" srcset="animations/new_nod.webp"><img src="animations/new_nod.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+      <picture class="duck" style="margin:26px auto 8px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_nod.png"><source type="image/webp" data-fox-src="animations/new_nod.webp"><img src="animations/new_nod.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
       <div style="font-weight:750;font-size:16px;margin-top:4px">Задач нет</div>
       <div class="sub" style="margin-top:5px;max-width:240px;margin-inline:auto">На сегодня всё свободно. Отдыхай — новые задачи придут уведомлением.</div>
     </div>
@@ -345,7 +345,7 @@
   <section class="view" id="v-profile">
     <div class="glass card" style="margin-top:14px;padding:22px 18px">
       <div class="row">
-        <picture class="duck sm" style="margin-left:-10px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_4.png"><source type="image/webp" srcset="animations/duck_4.webp"><img src="animations/duck_4.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+        <picture class="duck sm" style="margin-left:-10px"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_4.png"><source type="image/webp" data-fox-src="animations/duck_4.webp"><img src="animations/duck_4.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
         <div class="profile-identity" style="flex:1">
           <div style="font-size:19px;font-weight:800;letter-spacing:-.02em" id="profName">—</div>
           <div class="sub" id="profUser" style="margin-top:3px">@—</div>
@@ -396,7 +396,7 @@
 <div class="sheet" id="sheet"><div class="grabber"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite" aria-label="Загрузка данных">
-  <div class="loading-content"><picture><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" srcset="animations/mini_1.webp"><img class="loading-duck" src="animations/mini_1.png" alt=""></picture><div class="loading-track"></div><div class="loading-label">Загружаем данные</div></div>
+  <div class="loading-content"><picture><source media="(prefers-reduced-motion: reduce)" srcset="animations/mini_1.png"><source type="image/webp" data-fox-src="animations/mini_1.webp"><img class="loading-duck" src="animations/mini_1.png" alt=""></picture><div class="loading-track"></div><div class="loading-label">Загружаем данные</div></div>
 </div>
 
 <script>
@@ -409,7 +409,7 @@ const fmt = (n) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const initials = (name) => (name||'•').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 
-function gateDuck(name){ return `<picture class="duck" style="margin:0 auto 12px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_${name}.png"><source type="image/webp" srcset="animations/new_${name}.webp"><img src="animations/new_${name}.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>`; }
+function gateDuck(name){ return `<picture class="duck" style="margin:0 auto 12px" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="animations/new_${name}.png"><source type="image/webp" data-fox-src="animations/new_${name}.webp"><img src="animations/new_${name}.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>`; }
 
 function toast(html){ const t=$('#toast'); t.innerHTML=esc(html).replace(/&lt;(\/?)b&gt;/g, '<$1b>'); t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheetBg').classList.add('on'); $('#sheet').classList.add('on'); }
@@ -691,7 +691,7 @@ async function doSale(btn){
     const profit = (r.profits||[]).find(p=>p.tg_id===S.me.tg_id);
     openSheet(`
       <div class="center" style="padding:6px 0 2px">
-        <picture class="duck" style="margin:0 auto"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_3.png"><source type="image/webp" srcset="animations/duck_3.webp"><img src="animations/duck_3.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
+        <picture class="duck" style="margin:0 auto"><source media="(prefers-reduced-motion: reduce)" srcset="animations/duck_3.png"><source type="image/webp" data-fox-src="animations/duck_3.webp"><img src="animations/duck_3.png" alt="" style="width:100%;height:100%;object-fit:contain"></picture>
         <div style="font-size:19px;font-weight:800;margin-top:6px">Подписка продана!</div>
         <div class="sub" style="margin:8px auto 0;max-width:280px">Продажа сохранена${profit?`, твоя доля: <b style="color:var(--orange)">+${fmt(profit.amount)} ₽</b>`:''}</div>
         <button class="btn ghost" style="margin-top:18px" onclick="closeSheet();window.refresh()">Отлично</button>
@@ -956,5 +956,6 @@ async function finishInitialLoading(ok){
 refresh().then(finishInitialLoading).catch(()=>finishInitialLoading(false));
 
 </script>
+<script src="fox-motion.js"></script>
 </body>
 </html>

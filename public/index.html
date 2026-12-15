@@ -1016,17 +1016,24 @@ function browserStatusText(login){
 function openBrowserConnect(platform){
  const name=socialNames[platform];
  openSheet(`
-  <div style="font-size:18px;font-weight:800;margin-bottom:4px">Подключить ${name}</div>
-  <div class="sub" style="margin-bottom:14px">Данные передаются зашифрованными и используются только в облачном браузере CRM. Вход на телефоне сам по себе воркеру доступ не даёт.</div>
-  <div class="field"><label>Логин, e-mail или телефон</label><input id="browserLogin" autocomplete="username" spellcheck="false"></div>
-  <div class="field"><label>Пароль</label><input id="browserPassword" type="password" autocomplete="current-password"></div>
-  <button class="btn" id="browserSubmit" onclick="submitBrowserConnect('${platform}',this)">Запустить вход</button>
-  <p class="work-status" id="browserStatus" hidden></p>
-  <div id="browser2fa" hidden style="margin-top:14px">
-   <div class="field"><label>Код из SMS или приложения</label><input id="browserCode" inputmode="numeric" autocomplete="one-time-code"></div>
-   <button class="btn ghost" onclick="submitBrowser2fa('${platform}',this)">Отправить код</button>
-  </div>
+  <div style="font-size:18px;font-weight:800;margin-bottom:4px">Войти в ${name}</div>
+  <div class="sub" style="margin-bottom:14px">Вход откроется во внешнем браузере. Почта, пароль и код подтверждения не вводятся в мини‑аппе.</div>
+  <button class="btn" onclick="continueBrowserLogin('${platform}')">Открыть браузер</button>
+  <p class="work-status" style="margin-top:14px">После входа вернитесь в CRM и обновите страницу. Если площадка не поддерживает OAuth для вашей учётной записи, потребуется импорт браузерной сессии в worker.</p>
   <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Закрыть</button>`);
+}
+function continueBrowserLogin(platform){
+ const urls={
+  vk:'https://vk.com/login',
+  rutube:'https://rutube.ru/login/'
+ };
+ const raw=urls[platform];if(!raw)return;
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=='https:')throw new Error('unsafe');
+  if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');
+  closeSheet();
+ }catch{toast('Не удалось открыть браузер');}
 }
 async function submitBrowserConnect(platform,btn){
  const login=$('#browserLogin').value.trim(),password=$('#browserPassword').value;

@@ -1019,8 +1019,22 @@ function openBrowserConnect(platform){
   <div style="font-size:18px;font-weight:800;margin-bottom:4px">Войти в ${name}</div>
   <div class="sub" style="margin-bottom:14px">Вход откроется во внешнем браузере. Почта, пароль и код подтверждения не вводятся в мини‑аппе.</div>
   <button class="btn" onclick="continueBrowserLogin('${platform}')">Открыть браузер</button>
+  <div class="field" style="margin-top:14px"><label>Или загрузить сохранённую сессию Chromium</label><input id="browserStateFile" type="file" accept=".json,application/json" onchange="importBrowserState('${platform}',this)"></div>
+  <p class="work-status" id="browserImportStatus" hidden></p>
   <p class="work-status" style="margin-top:14px">После входа вернитесь в CRM и обновите страницу. Если площадка не поддерживает OAuth для вашей учётной записи, потребуется импорт браузерной сессии в worker.</p>
   <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Закрыть</button>`);
+}
+async function importBrowserState(platform,input){
+ const file=input.files?.[0];if(!file)return;
+ const status=$('#browserImportStatus');status.hidden=false;status.textContent='Загружаю сессию…';
+ try{
+  const state=await file.text();
+  if(state.length>25000)throw new Error('Файл слишком большой');
+  const r=await api('browser_connect',{platform,mode:'cookies',storageState:state});
+  if(!r.ok)throw new Error(r.error||'Не удалось принять сессию');
+  status.textContent='Сессия принята. Проверяю вход…';
+  pollBrowserLogin(platform);
+ }catch(error){status.textContent=error.message||'Не удалось загрузить сессию';status.className='work-status error';}
 }
 function continueBrowserLogin(platform){
  const urls={

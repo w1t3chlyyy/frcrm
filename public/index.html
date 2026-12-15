@@ -231,6 +231,24 @@
   .work-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}.work-choice button{min-height:48px;padding:10px 8px;border:1px solid #494949;border-radius:12px;background:#292929;color:#eee;font:600 15px var(--font);cursor:pointer}.work-choice button[aria-pressed=true]{color:#ffac70;border-color:#ff6b00;background:#3a2519}
   .work-label{display:block;margin-bottom:9px;font-size:15px;font-weight:700}.work-topic{width:100%;min-height:130px;resize:vertical;padding:14px;border:1px solid #555;border-radius:12px;background:#101010;color:#fff;font:16px/1.5 var(--font)}.work-topic::placeholder{color:#a8a8a8}.work-hint{color:#bdbdbd;font-size:13px;line-height:1.45;margin:10px 0 18px}.work-card .btn{min-height:52px}.work-status{font-size:14px;color:#dedede;line-height:1.45;margin:14px 0 0}.work-status.error{color:#ff9991}
 
+
+  /* Compact social accounts: unconnected opens login, connected opens history. */
+  .social-hub{margin:30px 0 22px}.social-hub h2{font-size:20px;letter-spacing:-.02em;margin:0 2px 14px}
+  .social-icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .social-icon{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;border:1px solid #363636;border-radius:17px;background:#1a1a1a;color:#f4f4f4;cursor:pointer}
+  .social-icon svg,.social-icon img{display:block;width:29px;height:29px;object-fit:contain}.social-icon img{border-radius:8px}
+  .social-icon[data-platform="youtube"]{color:#ff4747}.social-icon[data-platform="vk"]{color:#60a8ff}.social-icon[data-platform="instagram"]{color:#ef91be}
+  .social-icon:hover,.social-icon[aria-expanded="true"]{border-color:#ff8733;background:#241b15}.social-icon:focus-visible{outline:2px solid #ff9b53;outline-offset:3px}
+  .social-check{position:absolute;top:5px;right:5px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#48b87e;color:#102419;font-size:12px;font-weight:800;line-height:1;border:2px solid #1a1a1a}
+  .social-check[hidden],.social-details[hidden],.social-thread-controls[hidden],.social-toggle[hidden]{display:none}
+  .social-details{margin-top:12px;padding:17px;border:1px solid #383838;border-radius:17px;background:#1a1a1a}
+  .social-details-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.social-details-head h3{font-size:17px}.social-detail-status{color:#9dd8b7;font-size:13px}
+  .social-toggle{display:flex;align-items:center;gap:9px;margin:16px 0;font-size:14px;color:#dfdfdf;line-height:1.35}.social-toggle input{width:18px;height:18px;accent-color:#ff6b00}
+  .social-history-title{font-size:14px;font-weight:700;margin:16px 0 9px}.social-history-empty{font-size:14px;line-height:1.45;color:#bbb}
+  .social-job{padding:11px 0;border-top:1px solid #343434}.social-job p{font-size:14px;line-height:1.4;overflow-wrap:anywhere;color:#e9e9e9}.social-job a{display:inline-block;margin-top:8px;color:#ffad70;font-size:14px;font-weight:700;text-decoration:none}.social-job a:focus-visible{outline:2px solid #ff9b53}
+  .social-thread-controls textarea{min-height:90px;margin-top:12px}.social-thread-controls button{margin-top:10px}
+  @media (max-width:360px){.social-icons{gap:6px}.social-icon svg,.social-icon img{width:24px;height:24px}.social-icon{border-radius:14px}}
+
 </style>
 </head>
 <body class="initial-loading">
@@ -272,57 +290,27 @@
     <button class="work-back" type="button" onclick="go('v-home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Главная</button>
     <h1 class="work-heading">Работа</h1>
     <p class="work-description">Подготовьте черновик с ИИ. Публикуете только вы.</p>
-    <div id="socialOwner" hidden style="margin-bottom:18px">
-      <div class="section-title">Соцсети · YouTube</div>
-      <p id="youtubeConnection" class="work-hint">Проверяем подключение…</p>
-      <button class="btn ghost" type="button" id="youtubeConnect">Подключить YouTube</button>
-      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="youtubeEnabled"> Публиковать новые видео на YouTube</label>
-      <p class="work-hint">Отправьте видео до 20 МБ с описанием и хештегами в личный чат бота CRM. После обработки оно будет загружено на YouTube. При отключении новые видео не будут добавляться в очередь; уже обрабатываемые могут завершиться.</p>
-      <div id="youtubeJobs" class="work-hint"></div>
-      <div class="section-title">Instagram Reels</div>
-      <p id="instagramConnection" class="work-hint">Проверяем подключение…</p>
-      <button class="btn ghost" type="button" id="instagramConnect">Подключить Instagram</button>
-      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="instagramEnabled"> Публиковать новые видео в Reels</label>
-      <p class="work-hint">Нужен профессиональный аккаунт Instagram. Обработка видео может занять несколько минут.</p>
-      <div id="instagramJobs" class="work-hint"></div>
-      <div class="section-title">VK Клипы</div>
-      <p id="vkConnection" class="work-hint">Проверяем подключение…</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
-        <input id="vkLogin" class="work-topic" placeholder="Телефон или email VK" style="flex:1;min-width:140px;margin:0" autocomplete="username">
-        <input id="vkPassword" class="work-topic" type="password" placeholder="Пароль" style="flex:1;min-width:140px;margin:0" autocomplete="current-password">
+    <div id="socialOwner" class="social-hub" hidden>
+      <h2>Соцсети</h2>
+      <div class="social-icons" aria-label="Социальные сети">
+<button type="button" class="social-icon" data-platform="youtube" aria-label="YouTube: подключить" aria-expanded="false"><svg stroke="currentColor" fill="currentColor" stroke-width="0" role="img" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path></svg><span class="social-check" hidden aria-hidden="true">✓</span></button>
+<button type="button" class="social-icon" data-platform="instagram" aria-label="Instagram: подключить" aria-expanded="false"><svg stroke="currentColor" fill="currentColor" stroke-width="0" role="img" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"></path></svg><span class="social-check" hidden aria-hidden="true">✓</span></button>
+<button type="button" class="social-icon" data-platform="vk" aria-label="VK: подключить" aria-expanded="false"><svg stroke="currentColor" fill="currentColor" stroke-width="0" role="img" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="m9.489.004.729-.003h3.564l.73.003.914.01.433.007.418.011.403.014.388.016.374.021.36.025.345.03.333.033c1.74.196 2.933.616 3.833 1.516.9.9 1.32 2.092 1.516 3.833l.034.333.029.346.025.36.02.373.025.588.012.41.013.644.009.915.004.98-.001 3.313-.003.73-.01.914-.007.433-.011.418-.014.403-.016.388-.021.374-.025.36-.03.345-.033.333c-.196 1.74-.616 2.933-1.516 3.833-.9.9-2.092 1.32-3.833 1.516l-.333.034-.346.029-.36.025-.373.02-.588.025-.41.012-.644.013-.915.009-.98.004-3.313-.001-.73-.003-.914-.01-.433-.007-.418-.011-.403-.014-.388-.016-.374-.021-.36-.025-.345-.03-.333-.033c-1.74-.196-2.933-.616-3.833-1.516-.9-.9-1.32-2.092-1.516-3.833l-.034-.333-.029-.346-.025-.36-.02-.373-.025-.588-.012-.41-.013-.644-.009-.915-.004-.98.001-3.313.003-.73.01-.914.007-.433.011-.418.014-.403.016-.388.021-.374.025-.36.03-.345.033-.333c.196-1.74.616-2.933 1.516-3.833.9-.9 2.092-1.32 3.833-1.516l.333-.034.346-.029.36-.025.373-.02.588-.025.41-.012.644-.013.915-.009ZM6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92Z"></path></svg><span class="social-check" hidden aria-hidden="true">✓</span></button>
+<button type="button" class="social-icon" data-platform="rutube" aria-label="Rutube: подключить" aria-expanded="false"><img src="assets/rutube-icon.png" alt=""><span class="social-check" hidden aria-hidden="true">✓</span></button>
+<button type="button" class="social-icon" data-platform="threads" aria-label="Threads: подключить" aria-expanded="false"><svg stroke="currentColor" fill="currentColor" stroke-width="0" role="img" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"></path></svg><span class="social-check" hidden aria-hidden="true">✓</span></button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
-        <button class="btn ghost" type="button" id="vkConnect">Подключить VK (облачный браузер)</button>
-        <input id="vk2fa" class="work-topic" placeholder="Код 2FA" style="width:120px;margin:0" inputmode="numeric">
-        <button class="btn ghost" type="button" id="vk2faSend">Отправить 2FA</button>
-      </div>
-      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="vkEnabled"> Публиковать новые видео в VK Клипы</label>
-      <p class="work-hint">Вход в VK на телефоне не даёт доступ воркеру. Нужна отдельная сессия Chromium на Railway (память 512МБ часто мало). 2FA/капча могут заблокировать вход. Непроверено на живых аккаунтах.</p>
-      <div id="vkJobs" class="work-hint"></div>
-      <div class="section-title">Rutube</div>
-      <p id="rutubeConnection" class="work-hint">Проверяем подключение…</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
-        <input id="rutubeLogin" class="work-topic" placeholder="Email Rutube" style="flex:1;min-width:140px;margin:0" autocomplete="username">
-        <input id="rutubePassword" class="work-topic" type="password" placeholder="Пароль" style="flex:1;min-width:140px;margin:0" autocomplete="current-password">
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
-        <button class="btn ghost" type="button" id="rutubeConnect">Подключить Rutube (облачный браузер)</button>
-        <input id="rutube2fa" class="work-topic" placeholder="Код 2FA" style="width:120px;margin:0" inputmode="numeric">
-        <button class="btn ghost" type="button" id="rutube2faSend">Отправить 2FA</button>
-      </div>
-      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="rutubeEnabled"> Публиковать новые видео на Rutube</label>
-      <p class="work-hint">То же ограничение: отдельная облачная сессия, UI загрузки может смениться, партнёрский API без менеджера недоступен.</p>
-      <div id="rutubeJobs" class="work-hint"></div>
-      <div class="section-title">Threads</div>
-      <p id="threadsConnection" class="work-hint">Проверяем подключение…</p>
-      <button class="btn ghost" type="button" id="threadsConnect">Подключить Threads</button>
-      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="threadsAuto"> Автопилот Threads</label>
-      <p class="work-hint">Автопилот готовит и публикует посты по теме и отвечает в найденных обсуждениях, соблюдая лимиты и паузы. Для поиска чужих веток может потребоваться одобрение Meta. После выключения уже начатое действие может завершиться.</p>
-      <div id="threadsAutoStatus" class="work-hint"></div>
-      <textarea id="threadsText" class="work-topic" maxlength="500" style="margin-top:14px" placeholder="Текст своей ветки"></textarea>
-      <button class="btn" type="button" id="threadsPost">Добавить в очередь</button>
-      <p class="work-hint">Публикация запускается облачным сервисом. Лимит: до 2 своих веток в сутки и пауза между действиями.</p>
-      <div id="threadsJobs" class="work-hint"></div>
+      <section id="socialDetails" class="social-details" hidden aria-live="polite">
+        <div class="social-details-head"><h3 id="socialDetailTitle"></h3><span class="social-detail-status">Подключено ✓</span></div>
+        <label class="social-toggle" id="socialToggleLabel"><input type="checkbox" id="socialEnabled"><span>Публиковать новые видео</span></label>
+        <div class="social-thread-controls" id="socialThreadControls" hidden>
+          <label class="social-toggle"><input type="checkbox" id="threadsAuto"> Автопилот Threads</label>
+          <p class="work-hint" id="threadsAutoStatus"></p>
+          <textarea id="threadsText" class="work-topic" maxlength="500" placeholder="Текст своей ветки"></textarea>
+          <button class="btn" type="button" id="threadsPost">Добавить в очередь</button>
+        </div>
+        <h4 class="social-history-title">Публикации через CRM</h4>
+        <div id="socialHistory" class="social-history-empty">Пока нет публикаций</div>
+      </section>
     </div>
     <div class="work-card">
       <div class="work-choice" aria-label="Тип материала">
@@ -976,105 +964,109 @@ $('#workGenerate').onclick=async()=>{
 
 
 let threadsPendingId=null;
+const socialNames={youtube:'YouTube',instagram:'Instagram',vk:'VK',rutube:'Rutube',threads:'Threads'};
+let socialState={},socialJobs=[],socialOpen=null,socialAuto={};
+function safeSocialLink(raw,platform){
+ try{const u=new URL(raw);const hosts={youtube:['youtube.com','youtu.be'],instagram:['instagram.com'],vk:['vk.com','vk.ru'],rutube:['rutube.ru'],threads:['threads.com','threads.net']};
+  if(u.protocol!=='https:'||u.username||u.password||!(hosts[platform]||[]).some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))return null;
+  return u.href;
+ }catch{return null;}
+}
+function renderSocialHistory(platform){
+ const box=$('#socialHistory');box.replaceChildren();const rows=socialJobs.filter(j=>j.platform===platform&&j.status==='published'&&(platform==='threads'||j.kind==='video')).slice(0,20);
+ if(!rows.length){box.textContent='Пока нет публикаций через CRM';return;}
+ for(const job of rows){const row=document.createElement('div');row.className='social-job';const title=document.createElement('p');title.textContent=(job.body||'Публикация').slice(0,140);row.append(title);
+  const url=safeSocialLink(job.remote_url,platform);if(url){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть публикацию ↗';row.append(link);}
+  else{const hint=document.createElement('p');hint.className='social-history-empty';hint.textContent='Ссылка пока недоступна';row.append(hint);}box.append(row);
+ }
+}
+function renderSocial(){
+ document.querySelectorAll('.social-icon').forEach(btn=>{const p=btn.dataset.platform,connected=!!socialState[p]?.account;btn.querySelector('.social-check').hidden=!connected;btn.setAttribute('aria-label',socialNames[p]+(connected?': подключён, показать публикации':': подключить'));btn.setAttribute('aria-expanded',String(connected&&socialOpen===p));});
+ const panel=$('#socialDetails'),state=socialState[socialOpen];if(!socialOpen||!state?.account){panel.hidden=true;return;}
+ panel.hidden=false;$('#socialDetailTitle').textContent=socialNames[socialOpen];$('#socialToggleLabel').hidden=socialOpen==='threads';$('#socialEnabled').checked=!!state.enabled;$('#socialThreadControls').hidden=socialOpen!=='threads';
+ $('#threadsAuto').checked=!!socialAuto.enabled;$('#threadsAutoStatus').textContent=socialAuto.lastError?'Проверьте подключение и настройки автопилота.':'';renderSocialHistory(socialOpen);
+}
 async function refreshThreads(){
  const box=$('#socialOwner');if(!S?.socialPreview){box.hidden=true;return;}box.hidden=false;
- const [yc,ys,ig,auto,vk,rt]=await Promise.all([api('youtube_connection'),api('social_youtube_settings'),api('instagram_connection'),api('threads_autopilot'),api('browser_connection',{platform:'vk'}),api('browser_connection',{platform:'rutube'})]);
- $('#youtubeConnection').textContent=yc.ok?(yc.account?'YouTube подключён':'YouTube не подключён'):('Подключение недоступно: '+(yc.error||'проверьте настройки'));
- $('#youtubeEnabled').checked=!!(ys.ok&&ys.enabled);$('#youtubeEnabled').disabled=!ys.ok;
- $('#instagramConnection').textContent=ig.ok?(ig.account?'Подключён: @'+(ig.account.username||'Instagram'):'Instagram не подключён'):('Подключение недоступно: '+(ig.error||'проверьте настройки'));
- $('#instagramEnabled').checked=!!(ig.ok&&ig.enabled);$('#instagramEnabled').disabled=!ig.ok;
- const loginLabel=(x)=>{if(!x||!x.ok)return '';const L=x.login;if(!L)return '';const map={pending:'вход в очереди',processing:'вход выполняется',awaiting_2fa:'нужен код 2FA',awaiting_captcha:'нужна капча (сейчас не решается автоматически)',connected:'сессия сохранена',failed:'вход не удался: '+(L.errorCode||'')};return map[L.status]||L.status;};
- $('#vkConnection').textContent=vk.ok?(vk.account?'VK подключён'+(vk.account.username?': '+vk.account.username:'')+' · '+(loginLabel(vk)||'готово'):('VK не подключён'+(loginLabel(vk)?' · '+loginLabel(vk):''))):('VK недоступен: '+(vk.error||''));
- $('#vkEnabled').checked=!!(vk.ok&&vk.enabled);$('#vkEnabled').disabled=!vk.ok||!vk.account;
- $('#rutubeConnection').textContent=rt.ok?(rt.account?'Rutube подключён'+(rt.account.username?': '+rt.account.username:'')+' · '+(loginLabel(rt)||'готово'):('Rutube не подключён'+(loginLabel(rt)?' · '+loginLabel(rt):''))):('Rutube недоступен: '+(rt.error||''));
- $('#rutubeEnabled').checked=!!(rt.ok&&rt.enabled);$('#rutubeEnabled').disabled=!rt.ok||!rt.account;
- $('#threadsAuto').checked=!!(auto.ok&&auto.enabled);$('#threadsAuto').disabled=!auto.ok;$('#threadsAutoStatus').textContent=auto.ok&&auto.lastError?'Автопилот: требуется проверить подключение, разрешения Meta и настройки AI.':'';
- const c=await api('threads_connection');
- $('#threadsConnection').textContent=c.ok?(c.account?'Подключён: @'+(c.account.username||'Threads'):'Аккаунт не подключён'):('Подключение недоступно: '+(c.error||'проверьте настройки'));
- const list=await api('threads_jobs');
-
- const labels={queued:'В очереди',processing:'Публикуется',published:'Опубликовано',failed:'Ошибка',uncertain:'Проверьте вручную',cancelled:'Отменено'};
- $('#threadsJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='threads').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
- $('#threadsJobs').style.whiteSpace='pre-line';
- $('#youtubeJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='youtube').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
- $('#youtubeJobs').style.whiteSpace='pre-line';
- $('#instagramJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='instagram').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
- $('#instagramJobs').style.whiteSpace='pre-line';
- $('#vkJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='vk').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
- $('#vkJobs').style.whiteSpace='pre-line';
- $('#rutubeJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='rutube').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
- $('#rutubeJobs').style.whiteSpace='pre-line';
+ const [yc,ys,ig,threads,auto,vk,rt,jobs]=await Promise.all([api('youtube_connection'),api('social_youtube_settings'),api('instagram_connection'),api('threads_connection'),api('threads_autopilot'),api('browser_connection',{platform:'vk'}),api('browser_connection',{platform:'rutube'}),api('threads_jobs')]);
+ socialState={youtube:{account:yc.ok?yc.account:null,enabled:ys.ok&&ys.enabled,error:!yc.ok},instagram:{account:ig.ok?ig.account:null,enabled:ig.ok&&ig.enabled,error:!ig.ok},threads:{account:threads.ok?threads.account:null,enabled:threads.ok&&threads.enabled,error:!threads.ok},vk:{account:vk.ok?vk.account:null,enabled:vk.ok&&vk.enabled,error:!vk.ok},rutube:{account:rt.ok?rt.account:null,enabled:rt.ok&&rt.enabled,error:!rt.ok}};
+ socialAuto=auto.ok?auto:{};socialJobs=jobs.ok&&Array.isArray(jobs.jobs)?jobs.jobs:[];renderSocial();
 }
-$('#instagramConnect').onclick=async()=>{
- const btn=$('#instagramConnect');btn.disabled=true;const r=await api('instagram_connect');btn.disabled=false;
- if(!r.ok){toast(r.error||'Подключение недоступно');return;}
- try{const u=new URL(r.url);if(u.origin!=='https://www.instagram.com'||u.pathname!=='/oauth/authorize')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}catch{toast('Не удалось открыть окно подключения');}
-};
-$('#instagramEnabled').onchange=async()=>{
- const box=$('#instagramEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_instagram_set',{enabled});box.disabled=false;
- if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Публикация Reels включена':'Публикация Reels выключена');
-};
-$('#youtubeConnect').onclick=async()=>{
- const btn=$('#youtubeConnect');btn.disabled=true;const r=await api('youtube_connect');btn.disabled=false;
- if(!r.ok){toast(r.error||'Подключение недоступно');return;}
- try{const u=new URL(r.url);if(u.origin!=='https://accounts.google.com'||u.pathname!=='/o/oauth2/v2/auth')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}catch{toast('Не удалось открыть окно подключения');}
-};
-$('#youtubeEnabled').onchange=async()=>{
- const box=$('#youtubeEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_youtube_set',{enabled});box.disabled=false;
- if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Автопубликация включена':'Автопубликация выключена');
-};
-
-async function browserConnect(platform){
- const loginEl=$(platform==='vk'?'#vkLogin':'#rutubeLogin');
- const passEl=$(platform==='vk'?'#vkPassword':'#rutubePassword');
- const btn=$(platform==='vk'?'#vkConnect':'#rutubeConnect');
- btn.disabled=true;
- const r=await api('browser_connect',{platform,login:loginEl.value,password:passEl.value});
- btn.disabled=false;
- passEl.value='';
- if(!r.ok){toast(r.error||'Не удалось начать вход');return;}
- toast(r.message||'Вход поставлен в очередь');
- refreshThreads();
+async function openSocialConnect(platform){
+ if(['youtube','instagram','threads'].includes(platform)){
+  const r=await api(`${platform}_connect`);if(!r.ok){toast(r.error||'Подключение недоступно');return;}
+  try{
+   const u=new URL(r.url);
+   const allowed={
+    youtube:u=>u.origin==='https://accounts.google.com'&&u.pathname==='/o/oauth2/v2/auth',
+    instagram:u=>u.origin==='https://www.instagram.com'&&u.pathname==='/oauth/authorize',
+    threads:u=>u.origin==='https://threads.com'&&u.pathname==='/oauth/authorize'
+   };
+   if(!allowed[platform](u))throw new Error('invalid');
+   if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');
+  }catch{toast('Не удалось открыть окно подключения');}
+  return;
+ }
+ if(platform==='vk'||platform==='rutube') openBrowserConnect(platform);
 }
-async function browser2fa(platform){
- const codeEl=$(platform==='vk'?'#vk2fa':'#rutube2fa');
- const btn=$(platform==='vk'?'#vk2faSend':'#rutube2faSend');
- btn.disabled=true;
- const r=await api('browser_2fa',{platform,code:codeEl.value});
- btn.disabled=false;codeEl.value='';
+function browserStatusText(login){
+ const labels={pending:'В очереди на вход…',processing:'Проверяем вход…',awaiting_2fa:'Нужен код подтверждения',awaiting_captcha:'Нужна капча в облачном браузере',connected:'Аккаунт подключён ✓',failed:'Не удалось войти'};
+ return labels[login?.status]||'Вход ещё не запускался';
+}
+function openBrowserConnect(platform){
+ const name=socialNames[platform];
+ openSheet(`
+  <div style="font-size:18px;font-weight:800;margin-bottom:4px">Подключить ${name}</div>
+  <div class="sub" style="margin-bottom:14px">Данные передаются зашифрованными и используются только в облачном браузере CRM. Вход на телефоне сам по себе воркеру доступ не даёт.</div>
+  <div class="field"><label>Логин, e-mail или телефон</label><input id="browserLogin" autocomplete="username" spellcheck="false"></div>
+  <div class="field"><label>Пароль</label><input id="browserPassword" type="password" autocomplete="current-password"></div>
+  <button class="btn" id="browserSubmit" onclick="submitBrowserConnect('${platform}',this)">Запустить вход</button>
+  <p class="work-status" id="browserStatus" hidden></p>
+  <div id="browser2fa" hidden style="margin-top:14px">
+   <div class="field"><label>Код из SMS или приложения</label><input id="browserCode" inputmode="numeric" autocomplete="one-time-code"></div>
+   <button class="btn ghost" onclick="submitBrowser2fa('${platform}',this)">Отправить код</button>
+  </div>
+  <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Закрыть</button>`);
+}
+async function submitBrowserConnect(platform,btn){
+ const login=$('#browserLogin').value.trim(),password=$('#browserPassword').value;
+ if(!login||!password){toast('Заполните логин и пароль');return;}
+ btn.disabled=true;btn.textContent='Ставлю в очередь…';
+ const r=await api('browser_connect',{platform,mode:'password',login,password});
+ btn.disabled=false;btn.textContent='Запустить вход';
+ if(!r.ok){toast(r.error||'Не удалось запустить вход');return;}
+ $('#browserStatus').hidden=false;$('#browserStatus').textContent=r.message||'Вход поставлен в очередь.';
+ pollBrowserLogin(platform);
+}
+let browserPollTimer=null;
+async function pollBrowserLogin(platform){
+ clearTimeout(browserPollTimer);
+ const r=await api('browser_connection',{platform});
+ if(!r.ok)return;
+ const status=$('#browserStatus');if(status){status.hidden=false;status.textContent=browserStatusText(r.login);}
+ if(r.login?.status==='awaiting_2fa'){
+  const twofa=$('#browser2fa');if(twofa)twofa.hidden=false;
+ }
+ if(r.account){closeSheet();socialState[platform]={...(socialState[platform]||{}),account:r.account,enabled:r.enabled};renderSocial();toast(`${socialNames[platform]} подключён ✓`);return;}
+ if(r.login?.status==='pending'||r.login?.status==='processing')browserPollTimer=setTimeout(()=>pollBrowserLogin(platform),5000);
+}
+async function submitBrowser2fa(platform,btn){
+ const code=$('#browserCode').value.trim();if(!code){toast('Введите код');return;}
+ btn.disabled=true;const r=await api('browser_2fa',{platform,code});btn.disabled=false;
  if(!r.ok){toast(r.error||'Не удалось отправить код');return;}
- toast('Код принят, воркер продолжит вход');
- refreshThreads();
+ $('#browser2fa').hidden=true;$('#browserStatus').hidden=false;$('#browserStatus').textContent='Код принят, проверяем вход…';pollBrowserLogin(platform);
 }
-$('#vkConnect').onclick=()=>browserConnect('vk');
-$('#rutubeConnect').onclick=()=>browserConnect('rutube');
-$('#vk2faSend').onclick=()=>browser2fa('vk');
-$('#rutube2faSend').onclick=()=>browser2fa('rutube');
-$('#vkEnabled').onchange=async()=>{
- const box=$('#vkEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_vk_set',{enabled});box.disabled=false;
- if(!r.ok){box.checked=!enabled;toast(r.error||'Не сохранено');}
+document.querySelectorAll('.social-icon').forEach(btn=>btn.addEventListener('click',async()=>{
+ const p=btn.dataset.platform;if(socialState[p]?.error){toast('Не удалось проверить подключение');return;}
+ if(!socialState[p]?.account){await openSocialConnect(p);return;}
+ socialOpen=socialOpen===p?null:p;renderSocial();
+}));
+$('#socialEnabled').onchange=async()=>{
+ const p=socialOpen,box=$('#socialEnabled'),enabled=box.checked;if(!p||p==='threads')return;box.disabled=true;
+ const r=await api('social_'+p+'_set',{enabled});box.disabled=false;if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}socialState[p].enabled=enabled;toast(enabled?'Публикация включена':'Публикация выключена');
 };
-$('#rutubeEnabled').onchange=async()=>{
- const box=$('#rutubeEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_rutube_set',{enabled});box.disabled=false;
- if(!r.ok){box.checked=!enabled;toast(r.error||'Не сохранено');}
-};
-$('#threadsAuto').onchange=async()=>{
- const box=$('#threadsAuto'),enabled=box.checked;box.disabled=true;const r=await api('threads_autopilot_set',{enabled});box.disabled=false;
- if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Автопилот включён':'Автопилот выключен');
-};
-$('#threadsConnect').onclick=async()=>{
- const btn=$('#threadsConnect');btn.disabled=true;const r=await api('threads_connect');btn.disabled=false;
- if(!r.ok){toast(r.error||'Подключение недоступно');return;}
- try {const u=new URL(r.url);if(u.origin!=='https://threads.com'||u.pathname!=='/oauth/authorize')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}
- catch{toast('Не удалось открыть окно подключения');}
-};
-$('#threadsPost').onclick=async()=>{
- const btn=$('#threadsPost'),text=$('#threadsText').value.trim();if(!text){toast('Напишите текст ветки');return;}
- if(!threadsPendingId){if(!window.crypto?.randomUUID){toast('Обновите приложение Telegram');return;}threadsPendingId=window.crypto.randomUUID();}
- btn.disabled=true;const r=await api('threads_post',{text,requestId:threadsPendingId});btn.disabled=false;
- if(!r.ok){toast(r.error||'Не удалось добавить в очередь');return;}
- threadsPendingId=null;$('#threadsText').value='';toast('Добавлено в очередь');refreshThreads();
-};
+$('#threadsAuto').onchange=async()=>{const box=$('#threadsAuto'),enabled=box.checked;box.disabled=true;const r=await api('threads_autopilot_set',{enabled});box.disabled=false;if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}socialAuto.enabled=enabled;};
+$('#threadsPost').onclick=async()=>{const btn=$('#threadsPost'),text=$('#threadsText').value.trim();if(!text){toast('Напишите текст ветки');return;}if(!threadsPendingId){if(!window.crypto?.randomUUID){toast('Обновите приложение Telegram');return;}threadsPendingId=window.crypto.randomUUID();}btn.disabled=true;const r=await api('threads_post',{text,requestId:threadsPendingId});btn.disabled=false;if(!r.ok){toast(r.error||'Не удалось добавить в очередь');return;}threadsPendingId=null;$('#threadsText').value='';toast('Добавлено в очередь');refreshThreads();};
 $('#threadsText').addEventListener('input',()=>{threadsPendingId=null;});
 window.addEventListener('focus',()=>{if(document.querySelector('#v-work.on'))refreshThreads();});
 

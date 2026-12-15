@@ -30,7 +30,7 @@ async function threads(page,caption){
  if(!await post.count())throw new Error('threads_publish_ui_changed');
  await post.click();await page.waitForTimeout(6000);return {remoteId:page.url().slice(0,200),remoteUrl:page.url()};
 }
-async function execute(job,{store,request=fetch,media=mediaLib,browser=chrome}={}){
+async function execute(job,{store,request=fetch,media=mediaLib,browser=chrome}={} ){
  let stage='preparing',tmp=null;try{const owner=Number(job.owner_tg);const acc=(await store.select('crm_social_accounts',{owner_tg:`eq.${owner}`,platform:`eq.${job.platform}`,account_key:`eq.${job.account_key}`,select:'token_box,remote_id',limit:1}))[0];if(!acc||acc.remote_id!=='main')throw new Error('not_browser_session');const m=job.kind==='video'?(await store.select('crm_social_media',{id:`eq.${job.media_key}`,owner_tg:`eq.${owner}`,limit:1}))[0]:null;if(job.kind==='video'&&!m)throw new Error('missing_video');if(m){tmp=browser.tempVideo(await bytesFor(m,media,request),(String(m.mime_type).split('/')[1]||'mp4'));}
  const state=session.openState(acc.token_box,{owner,platform:job.platform});stage='checking_session';const result=await browser.withPage(async page=>{
   if(!await isLoggedIn(page,job.platform))throw new Error('session_expired');
@@ -41,6 +41,6 @@ async function execute(job,{store,request=fetch,media=mediaLib,browser=chrome}={
   const status=stage==='publishing'?'uncertain':'failed';
   const errorCode=e?.message==='session_expired'?'session_expired':'browser_publish_failed';
   try{await queue.finish(job.id,{status,errorCode},store);}catch{}
-  return {status};
+  return {status,errorCode};
  }finally{tmp?.cleanup();}}
 module.exports={execute};

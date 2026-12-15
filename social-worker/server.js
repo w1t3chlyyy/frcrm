@@ -17,7 +17,7 @@ async function runTick(){
   const login=await browserLogin.tick().catch(err=>({status:'login_error'}));
   const result=await processOne();
   // Unapproved replies stay paused until the browser-based review flow exists.
-  console.log(JSON.stringify({ok:true,status:result.status,autopilot:'approval_required',browserLogin:login.status}));
+  console.log(JSON.stringify({ok:true,status:result.status,errorCode:result.errorCode||null,autopilot:'approval_required',browserLogin:login.status}));
 }
 
 const server=http.createServer(async(req,res)=>{

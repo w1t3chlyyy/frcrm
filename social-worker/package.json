@@ -1,0 +1,9 @@
+{
+  "name": "frcrm-social-worker",
+  "private": true,
+  "version": "0.1.0",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

@@ -272,10 +272,63 @@
     <button class="work-back" type="button" onclick="go('v-home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Главная</button>
     <h1 class="work-heading">Работа</h1>
     <p class="work-description">Подготовьте черновик с ИИ. Публикуете только вы.</p>
+    <div id="socialOwner" hidden style="margin-bottom:18px">
+      <div class="section-title">Соцсети · YouTube</div>
+      <p id="youtubeConnection" class="work-hint">Проверяем подключение…</p>
+      <button class="btn ghost" type="button" id="youtubeConnect">Подключить YouTube</button>
+      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="youtubeEnabled"> Публиковать новые видео на YouTube</label>
+      <p class="work-hint">Отправьте видео до 20 МБ с описанием и хештегами в личный чат бота CRM. После обработки оно будет загружено на YouTube. При отключении новые видео не будут добавляться в очередь; уже обрабатываемые могут завершиться.</p>
+      <div id="youtubeJobs" class="work-hint"></div>
+      <div class="section-title">Instagram Reels</div>
+      <p id="instagramConnection" class="work-hint">Проверяем подключение…</p>
+      <button class="btn ghost" type="button" id="instagramConnect">Подключить Instagram</button>
+      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="instagramEnabled"> Публиковать новые видео в Reels</label>
+      <p class="work-hint">Нужен профессиональный аккаунт Instagram. Обработка видео может занять несколько минут.</p>
+      <div id="instagramJobs" class="work-hint"></div>
+      <div class="section-title">VK Клипы</div>
+      <p id="vkConnection" class="work-hint">Проверяем подключение…</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+        <input id="vkLogin" class="work-topic" placeholder="Телефон или email VK" style="flex:1;min-width:140px;margin:0" autocomplete="username">
+        <input id="vkPassword" class="work-topic" type="password" placeholder="Пароль" style="flex:1;min-width:140px;margin:0" autocomplete="current-password">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+        <button class="btn ghost" type="button" id="vkConnect">Подключить VK (облачный браузер)</button>
+        <input id="vk2fa" class="work-topic" placeholder="Код 2FA" style="width:120px;margin:0" inputmode="numeric">
+        <button class="btn ghost" type="button" id="vk2faSend">Отправить 2FA</button>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="vkEnabled"> Публиковать новые видео в VK Клипы</label>
+      <p class="work-hint">Вход в VK на телефоне не даёт доступ воркеру. Нужна отдельная сессия Chromium на Railway (память 512МБ часто мало). 2FA/капча могут заблокировать вход. Непроверено на живых аккаунтах.</p>
+      <div id="vkJobs" class="work-hint"></div>
+      <div class="section-title">Rutube</div>
+      <p id="rutubeConnection" class="work-hint">Проверяем подключение…</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+        <input id="rutubeLogin" class="work-topic" placeholder="Email Rutube" style="flex:1;min-width:140px;margin:0" autocomplete="username">
+        <input id="rutubePassword" class="work-topic" type="password" placeholder="Пароль" style="flex:1;min-width:140px;margin:0" autocomplete="current-password">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+        <button class="btn ghost" type="button" id="rutubeConnect">Подключить Rutube (облачный браузер)</button>
+        <input id="rutube2fa" class="work-topic" placeholder="Код 2FA" style="width:120px;margin:0" inputmode="numeric">
+        <button class="btn ghost" type="button" id="rutube2faSend">Отправить 2FA</button>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="rutubeEnabled"> Публиковать новые видео на Rutube</label>
+      <p class="work-hint">То же ограничение: отдельная облачная сессия, UI загрузки может смениться, партнёрский API без менеджера недоступен.</p>
+      <div id="rutubeJobs" class="work-hint"></div>
+      <div class="section-title">Threads</div>
+      <p id="threadsConnection" class="work-hint">Проверяем подключение…</p>
+      <button class="btn ghost" type="button" id="threadsConnect">Подключить Threads</button>
+      <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="threadsAuto"> Автопилот Threads</label>
+      <p class="work-hint">Автопилот готовит и публикует посты по теме и отвечает в найденных обсуждениях, соблюдая лимиты и паузы. Для поиска чужих веток может потребоваться одобрение Meta. После выключения уже начатое действие может завершиться.</p>
+      <div id="threadsAutoStatus" class="work-hint"></div>
+      <textarea id="threadsText" class="work-topic" maxlength="500" style="margin-top:14px" placeholder="Текст своей ветки"></textarea>
+      <button class="btn" type="button" id="threadsPost">Добавить в очередь</button>
+      <p class="work-hint">Публикация запускается облачным сервисом. Лимит: до 2 своих веток в сутки и пауза между действиями.</p>
+      <div id="threadsJobs" class="work-hint"></div>
+    </div>
     <div class="work-card">
       <div class="work-choice" aria-label="Тип материала">
         <button type="button" id="workPost" aria-pressed="true">Пост</button>
         <button type="button" id="workArticle" aria-pressed="false">Статья</button>
+        <button type="button" id="workThreads" hidden aria-pressed="false" style="grid-column:1 / -1">План Threads</button>
       </div>
       <label class="work-label" for="workTopic">Тема и пожелания</label>
       <textarea id="workTopic" class="work-topic" maxlength="3000" placeholder="Например: расскажи об обновлении Fracs и его преимуществах"></textarea>
@@ -479,6 +532,7 @@ function renderAll(){
   if (!S) return;
   const me = S.me;
   const isOwner = me.role === 'owner';
+  $('#workThreads').hidden = !S.socialPreview;
   const pending = isOwner ? (S.syncPending || []) : [];
   $('#syncWarning').innerHTML = pending.length ? `<div class="glass card" role="status"><b>Ожидают обработки оплаты: ${pending.length}${pending.length===20 ? '+' : ''}</b><div class="sub" style="margin-top:6px">${esc(pending.find(x=>x.last_error)?.last_error || 'CRM повторит обработку автоматически.')}</div></div>` : '';
   $('#hello').textContent = `Привет, ${me.name.split(' ')[0]}`;
@@ -898,32 +952,138 @@ function setWorkKind(kind){
   workKind=kind;
   $('#workPost').setAttribute('aria-pressed',String(kind==='post'));
   $('#workArticle').setAttribute('aria-pressed',String(kind==='article'));
-  $('#workGenerate').textContent=kind==='post'?'Создать пост':'Создать статью';
-  $('#workHint').textContent=kind==='post'?'Пост с форматированием придёт в личный чат с ботом.':'Статья с баннерами придёт файлом DOCX в личный чат с ботом.';
-  $('#workTopic').placeholder=kind==='post'?'Например: расскажи об обновлении Fracs и его преимуществах':'Например: статья для Дзена о поиске клиентов с помощью Fracs';
+  $('#workThreads').setAttribute('aria-pressed',String(kind==='threads'));
+  $('#workGenerate').textContent=kind==='threads'?'Составить план':kind==='post'?'Создать пост':'Создать статью';
+  $('#workHint').textContent=kind==='threads'?'План на неделю придёт владельцу в личный чат. Это черновик — автоматической публикации пока нет.':kind==='post'?'Пост с форматированием придёт в личный чат с ботом.':'Статья с баннерами придёт файлом DOCX в личный чат с ботом.';
+  $('#workTopic').placeholder=kind==='threads'?'Необязательно: пожелания к темам и стилю':kind==='post'?'Например: расскажи об обновлении Fracs и его преимуществах':'Например: статья для Дзена о поиске клиентов с помощью Fracs';
   $('#workStatus').hidden=true;
 }
 $('#workPost').onclick=()=>setWorkKind('post');
 $('#workArticle').onclick=()=>setWorkKind('article');
+$('#workThreads').onclick=()=>setWorkKind('threads');
 $('#workGenerate').onclick=async()=>{
   if(workBusy) return;
   const topic=$('#workTopic').value.trim(), status=$('#workStatus');
-  if(!topic){status.textContent='Напишите тему и пожелания.';status.className='work-status error';status.hidden=false;$('#workTopic').focus();return;}
-  workBusy=true;$('#workGenerate').disabled=true;$('#workPost').disabled=true;$('#workArticle').disabled=true;
+  if(!topic && workKind!=='threads'){status.textContent='Напишите тему и пожелания.';status.className='work-status error';status.hidden=false;$('#workTopic').focus();return;}
+  workBusy=true;$('#workGenerate').disabled=true;$('#workPost').disabled=true;$('#workArticle').disabled=true;$('#workThreads').disabled=true;
   status.className='work-status';status.textContent='Готовим черновик. Это может занять несколько минут — не закрывайте приложение.';status.hidden=false;
-  const result=await api('content_generate',{kind:workKind,topic});
-  workBusy=false;$('#workGenerate').disabled=false;$('#workPost').disabled=false;$('#workArticle').disabled=false;
+  const result=workKind==='threads' ? await api('threads_plan',{notes:topic}) : await api('content_generate',{kind:workKind,topic});
+  workBusy=false;$('#workGenerate').disabled=false;$('#workPost').disabled=false;$('#workArticle').disabled=false;$('#workThreads').disabled=false;
   if(result.needs_registration){showJoinGate();return;}
   if(!result.ok){status.className='work-status error';status.textContent=result.error||'Не удалось подготовить черновик.';return;}
-  status.textContent=workKind==='post'?'Пост готов и отправлен в личный чат с ботом. Проверьте текст перед публикацией.':'Статья готова и отправлена в личный чат с ботом. Проверьте факты и оформление перед публикацией.';
+  status.textContent=workKind==='threads'?'План отправлен в личный чат с ботом. Проверьте его перед публикацией.':workKind==='post'?'Пост готов и отправлен в личный чат с ботом. Проверьте текст перед публикацией.':'Статья готова и отправлена в личный чат с ботом. Проверьте факты и оформление перед публикацией.';
 };
 
+
+let threadsPendingId=null;
+async function refreshThreads(){
+ const box=$('#socialOwner');if(!S?.socialPreview){box.hidden=true;return;}box.hidden=false;
+ const [yc,ys,ig,auto,vk,rt]=await Promise.all([api('youtube_connection'),api('social_youtube_settings'),api('instagram_connection'),api('threads_autopilot'),api('browser_connection',{platform:'vk'}),api('browser_connection',{platform:'rutube'})]);
+ $('#youtubeConnection').textContent=yc.ok?(yc.account?'YouTube подключён':'YouTube не подключён'):('Подключение недоступно: '+(yc.error||'проверьте настройки'));
+ $('#youtubeEnabled').checked=!!(ys.ok&&ys.enabled);$('#youtubeEnabled').disabled=!ys.ok;
+ $('#instagramConnection').textContent=ig.ok?(ig.account?'Подключён: @'+(ig.account.username||'Instagram'):'Instagram не подключён'):('Подключение недоступно: '+(ig.error||'проверьте настройки'));
+ $('#instagramEnabled').checked=!!(ig.ok&&ig.enabled);$('#instagramEnabled').disabled=!ig.ok;
+ const loginLabel=(x)=>{if(!x||!x.ok)return '';const L=x.login;if(!L)return '';const map={pending:'вход в очереди',processing:'вход выполняется',awaiting_2fa:'нужен код 2FA',awaiting_captcha:'нужна капча (сейчас не решается автоматически)',connected:'сессия сохранена',failed:'вход не удался: '+(L.errorCode||'')};return map[L.status]||L.status;};
+ $('#vkConnection').textContent=vk.ok?(vk.account?'VK подключён'+(vk.account.username?': '+vk.account.username:'')+' · '+(loginLabel(vk)||'готово'):('VK не подключён'+(loginLabel(vk)?' · '+loginLabel(vk):''))):('VK недоступен: '+(vk.error||''));
+ $('#vkEnabled').checked=!!(vk.ok&&vk.enabled);$('#vkEnabled').disabled=!vk.ok||!vk.account;
+ $('#rutubeConnection').textContent=rt.ok?(rt.account?'Rutube подключён'+(rt.account.username?': '+rt.account.username:'')+' · '+(loginLabel(rt)||'готово'):('Rutube не подключён'+(loginLabel(rt)?' · '+loginLabel(rt):''))):('Rutube недоступен: '+(rt.error||''));
+ $('#rutubeEnabled').checked=!!(rt.ok&&rt.enabled);$('#rutubeEnabled').disabled=!rt.ok||!rt.account;
+ $('#threadsAuto').checked=!!(auto.ok&&auto.enabled);$('#threadsAuto').disabled=!auto.ok;$('#threadsAutoStatus').textContent=auto.ok&&auto.lastError?'Автопилот: требуется проверить подключение, разрешения Meta и настройки AI.':'';
+ const c=await api('threads_connection');
+ $('#threadsConnection').textContent=c.ok?(c.account?'Подключён: @'+(c.account.username||'Threads'):'Аккаунт не подключён'):('Подключение недоступно: '+(c.error||'проверьте настройки'));
+ const list=await api('threads_jobs');
+
+ const labels={queued:'В очереди',processing:'Публикуется',published:'Опубликовано',failed:'Ошибка',uncertain:'Проверьте вручную',cancelled:'Отменено'};
+ $('#threadsJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='threads').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
+ $('#threadsJobs').style.whiteSpace='pre-line';
+ $('#youtubeJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='youtube').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
+ $('#youtubeJobs').style.whiteSpace='pre-line';
+ $('#instagramJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='instagram').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
+ $('#instagramJobs').style.whiteSpace='pre-line';
+ $('#vkJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='vk').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
+ $('#vkJobs').style.whiteSpace='pre-line';
+ $('#rutubeJobs').textContent=list.ok?(list.jobs||[]).filter(j=>j.platform==='rutube').slice(0,5).map(j=>`${labels[j.status]||j.status}: ${(j.body||'').slice(0,100)}`).join('\n'):'История пока недоступна.';
+ $('#rutubeJobs').style.whiteSpace='pre-line';
+}
+$('#instagramConnect').onclick=async()=>{
+ const btn=$('#instagramConnect');btn.disabled=true;const r=await api('instagram_connect');btn.disabled=false;
+ if(!r.ok){toast(r.error||'Подключение недоступно');return;}
+ try{const u=new URL(r.url);if(u.origin!=='https://www.instagram.com'||u.pathname!=='/oauth/authorize')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}catch{toast('Не удалось открыть окно подключения');}
+};
+$('#instagramEnabled').onchange=async()=>{
+ const box=$('#instagramEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_instagram_set',{enabled});box.disabled=false;
+ if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Публикация Reels включена':'Публикация Reels выключена');
+};
+$('#youtubeConnect').onclick=async()=>{
+ const btn=$('#youtubeConnect');btn.disabled=true;const r=await api('youtube_connect');btn.disabled=false;
+ if(!r.ok){toast(r.error||'Подключение недоступно');return;}
+ try{const u=new URL(r.url);if(u.origin!=='https://accounts.google.com'||u.pathname!=='/o/oauth2/v2/auth')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}catch{toast('Не удалось открыть окно подключения');}
+};
+$('#youtubeEnabled').onchange=async()=>{
+ const box=$('#youtubeEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_youtube_set',{enabled});box.disabled=false;
+ if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Автопубликация включена':'Автопубликация выключена');
+};
+
+async function browserConnect(platform){
+ const loginEl=$(platform==='vk'?'#vkLogin':'#rutubeLogin');
+ const passEl=$(platform==='vk'?'#vkPassword':'#rutubePassword');
+ const btn=$(platform==='vk'?'#vkConnect':'#rutubeConnect');
+ btn.disabled=true;
+ const r=await api('browser_connect',{platform,login:loginEl.value,password:passEl.value});
+ btn.disabled=false;
+ passEl.value='';
+ if(!r.ok){toast(r.error||'Не удалось начать вход');return;}
+ toast(r.message||'Вход поставлен в очередь');
+ refreshThreads();
+}
+async function browser2fa(platform){
+ const codeEl=$(platform==='vk'?'#vk2fa':'#rutube2fa');
+ const btn=$(platform==='vk'?'#vk2faSend':'#rutube2faSend');
+ btn.disabled=true;
+ const r=await api('browser_2fa',{platform,code:codeEl.value});
+ btn.disabled=false;codeEl.value='';
+ if(!r.ok){toast(r.error||'Не удалось отправить код');return;}
+ toast('Код принят, воркер продолжит вход');
+ refreshThreads();
+}
+$('#vkConnect').onclick=()=>browserConnect('vk');
+$('#rutubeConnect').onclick=()=>browserConnect('rutube');
+$('#vk2faSend').onclick=()=>browser2fa('vk');
+$('#rutube2faSend').onclick=()=>browser2fa('rutube');
+$('#vkEnabled').onchange=async()=>{
+ const box=$('#vkEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_vk_set',{enabled});box.disabled=false;
+ if(!r.ok){box.checked=!enabled;toast(r.error||'Не сохранено');}
+};
+$('#rutubeEnabled').onchange=async()=>{
+ const box=$('#rutubeEnabled'),enabled=box.checked;box.disabled=true;const r=await api('social_rutube_set',{enabled});box.disabled=false;
+ if(!r.ok){box.checked=!enabled;toast(r.error||'Не сохранено');}
+};
+$('#threadsAuto').onchange=async()=>{
+ const box=$('#threadsAuto'),enabled=box.checked;box.disabled=true;const r=await api('threads_autopilot_set',{enabled});box.disabled=false;
+ if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}toast(enabled?'Автопилот включён':'Автопилот выключен');
+};
+$('#threadsConnect').onclick=async()=>{
+ const btn=$('#threadsConnect');btn.disabled=true;const r=await api('threads_connect');btn.disabled=false;
+ if(!r.ok){toast(r.error||'Подключение недоступно');return;}
+ try {const u=new URL(r.url);if(u.origin!=='https://threads.com'||u.pathname!=='/oauth/authorize')throw new Error('invalid');if(tg?.openLink)tg.openLink(u.href);else window.open(u.href,'_blank','noopener');}
+ catch{toast('Не удалось открыть окно подключения');}
+};
+$('#threadsPost').onclick=async()=>{
+ const btn=$('#threadsPost'),text=$('#threadsText').value.trim();if(!text){toast('Напишите текст ветки');return;}
+ if(!threadsPendingId){if(!window.crypto?.randomUUID){toast('Обновите приложение Telegram');return;}threadsPendingId=window.crypto.randomUUID();}
+ btn.disabled=true;const r=await api('threads_post',{text,requestId:threadsPendingId});btn.disabled=false;
+ if(!r.ok){toast(r.error||'Не удалось добавить в очередь');return;}
+ threadsPendingId=null;$('#threadsText').value='';toast('Добавлено в очередь');refreshThreads();
+};
+$('#threadsText').addEventListener('input',()=>{threadsPendingId=null;});
+window.addEventListener('focus',()=>{if(document.querySelector('#v-work.on'))refreshThreads();});
 
 /* ================= НАВИГАЦИЯ ================= */
 function go(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id===view));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.view===view));
   window.scrollTo({top:0, behavior:'smooth'});
+  if(view==='v-work')refreshThreads();
   if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.view));

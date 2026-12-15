@@ -35,6 +35,8 @@ module.exports = async (req, res) => {
     const me = await getMember(tgId);
     if (!me || !me.is_active) return res.json({ ok: true, needs_registration: true });
     const isOwner = me.role === 'owner';
+    const socialPreview = isOwner && process.env.SOCIAL_FEATURE_PREVIEW === 'true';
+    const requireSocialPreview = () => { if (!socialPreview) throw new Error('Социальный модуль пока недоступен.'); };
 
     const owners = async () => {
       if (!isOwner) throw new Error('Только для владельца');
@@ -68,7 +70,7 @@ module.exports = async (req, res) => {
         const invites = inviteRows?.map((r) => ({ code: String(r.key).slice('invite:'.length), ...(r.value || {}) }));
         return res.json({
           ok: true,
-          me, members, plans,
+          me, members, plans, socialPreview,
           plansSource: source.table || null, syncPending,
           invites, botUsername: botName,
           accrual, myTasks, tasksAll, revenue,
@@ -89,6 +91,149 @@ module.exports = async (req, res) => {
         }
         await content.generatePost(tgId, topic);
         return res.json({ ok: true });
+      }
+
+      case 'social_youtube_settings': {
+        await owners(); requireSocialPreview();
+        const rows=await sb.select('crm_social_settings',{owner_tg:`eq.${tgId}`,limit:1});
+        return res.json({ok:true,enabled:!!rows[0]?.youtube_enabled});
+      }
+      case 'social_youtube_set':
+      case 'social_instagram_set': {
+        await owners(); requireSocialPreview();
+        const platform=action==='social_youtube_set'?'youtube':'instagram';
+        await require('../lib/social-settings').set(tgId,platform,payload.enabled);
+        return res.json({ok:true,enabled:payload.enabled});
+      }
+      case 'instagram_connection': {
+        await owners(); requireSocialPreview();
+        const [accounts,settings]=await Promise.all([
+          sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.instagram',account_key:'eq.main',select:'username,token_expires_at',limit:1}),
+          sb.select('crm_social_settings',{owner_tg:`eq.${tgId}`,limit:1})]);
+        return res.json({ok:true,account:accounts[0]||null,enabled:!!settings[0]?.instagram_enabled});
+      }
+      case 'instagram_connect': {
+        await owners(); requireSocialPreview();
+        return res.json({ok:true,url:await require('../lib/instagram-oauth').begin(tgId)});
+      }
+
+      case 'youtube_connect': {
+        await owners();
+        requireSocialPreview();
+        return res.json({ok:true,url:await require('../lib/youtube-oauth').begin(tgId)});
+      }
+      case 'youtube_connection': {
+        await owners();
+        requireSocialPreview();
+        const rows=await sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.youtube',account_key:'eq.main',select:'username,connected_at',limit:1});
+        return res.json({ok:true,account:rows[0]||null});
+      }
+
+      case 'threads_autopilot': {
+        await owners(); requireSocialPreview();
+        const rows=await sb.select('crm_threads_autopilot',{owner_tg:`eq.${tgId}`,limit:1});
+        return res.json({ok:true,enabled:!!rows[0]?.enabled,lastError:rows[0]?.last_error||null});
+      }
+      case 'threads_autopilot_set': {
+        await owners(); requireSocialPreview();
+        if(typeof payload.enabled!=='boolean')throw new Error('Некорректная настройка.');
+        if(payload.enabled){const rows=await sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.threads',account_key:'eq.main',select:'id',limit:1});if(!rows.length)throw new Error('Сначала подключите Threads.');}
+        await sb.rpc('crm_threads_autopilot_set',{p_owner_tg:tgId,p_enabled:payload.enabled});
+        return res.json({ok:true,enabled:payload.enabled});
+      }
+
+      case 'threads_connect': {
+        await owners();
+        requireSocialPreview();
+        const url=await require('../lib/threads-oauth').begin(tgId);
+        return res.json({ok:true,url});
+      }
+      case 'threads_connection': {
+        await owners();
+        requireSocialPreview();
+        const [rows,settings]=await Promise.all([sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.threads',account_key:'eq.main',select:'username,token_expires_at',limit:1}),sb.select('crm_social_settings',{owner_tg:`eq.${tgId}`,limit:1})]);
+        return res.json({ok:true,account:rows[0] || null,enabled:!!settings[0]?.threads_enabled});
+      }
+
+      case 'threads_jobs': {
+        await owners();
+        requireSocialPreview();
+        return res.json({ok:true,jobs:await require('../lib/social-queue').list(tgId)});
+      }
+      case 'threads_post': {
+        await owners();
+        requireSocialPreview();
+        const text=typeof payload.text==='string' ? payload.text.trim() : '';
+        if(!text || Buffer.byteLength(text,'utf8')>500) throw new Error('Текст пустой или слишком длинный для Threads.');
+        const accounts=await sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.threads',account_key:'eq.main',select:'id',limit:1});
+        if(!accounts.length)throw new Error('Сначала подключите Threads.');
+        const job=await require('../lib/social-queue').enqueue({ownerTg:tgId,requestId:payload.requestId,platform:'threads',accountKey:'main',kind:'post',body:text});
+        return res.json({ok:true,id:job.id});
+      }
+
+      // План Threads доступен владельцу, ничего не публикует автоматически.
+
+      case 'social_vk_set':
+      case 'social_rutube_set': {
+        await owners(); requireSocialPreview();
+        const platform=action==='social_vk_set'?'vk':'rutube';
+        await require('../lib/social-settings').set(tgId,platform,payload.enabled);
+        return res.json({ok:true,enabled:payload.enabled});
+      }
+      case 'browser_connection': {
+        await owners(); requireSocialPreview();
+        const platform=payload.platform;
+        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        const [accounts,settings,logins]=await Promise.all([
+          sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,account_key:'eq.main',select:'username,connected_at',limit:1}),
+          sb.select('crm_social_settings',{owner_tg:`eq.${tgId}`,limit:1}),
+          sb.select('crm_social_browser_logins',{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,order:'created_at.desc',limit:1}),
+        ]);
+        const enabled=!!settings[0]?.[`${platform}_enabled`];
+        const login=logins[0]||null;
+        return res.json({ok:true,account:accounts[0]||null,enabled,login:login?{status:login.status,errorCode:login.error_code||null,id:login.id}:null});
+      }
+      case 'browser_connect': {
+        await owners(); requireSocialPreview();
+        const platform=payload.platform;
+        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        const browser=require('../lib/browser-session');
+        const mode=payload.mode==='cookies'?'cookies':'password';
+        let credential_box=null, storage_box=null;
+        if(mode==='cookies'){
+          if(typeof payload.storageState!=='string'||!payload.storageState) throw new Error('Вставьте storageState JSON из облачного браузера.');
+          storage_box=browser.sealState(payload.storageState,{owner:tgId,platform});
+        } else {
+          const login=typeof payload.login==='string'?payload.login:'';
+          const password=typeof payload.password==='string'?payload.password:'';
+          credential_box=browser.sealCredential(login,password,{owner:tgId,platform});
+        }
+        // Cancel previous open tickets for this platform.
+        await sb.update('crm_social_browser_logins',{status:'cancelled',updated_at:new Date().toISOString()},{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,status:'in.(pending,awaiting_2fa,awaiting_captcha,processing)'}).catch(()=>[]);
+        const rows=await sb.insert('crm_social_browser_logins',[{
+          owner_tg:tgId,platform,status:'pending',credential_box,storage_box,
+          expires_at:new Date(Date.now()+30*60*1000).toISOString(),
+        }]);
+        return res.json({ok:true,id:rows[0]?.id,message:mode==='cookies'?'Сессия принята, воркер проверит её при следующем tick.':'Логин поставлен в очередь. Вход в телефоне CRM не передаёт доступ воркеру — нужна отдельная облачная сессия. При 2FA введите код здесь.'});
+      }
+      case 'browser_2fa': {
+        await owners(); requireSocialPreview();
+        const platform=payload.platform;
+        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        const browser=require('../lib/browser-session');
+        const code_box=browser.sealCode(payload.code,{owner:tgId,platform});
+        const rows=await sb.update('crm_social_browser_logins',{code_box,status:'pending',error_code:null,updated_at:new Date().toISOString(),expires_at:new Date(Date.now()+20*60*1000).toISOString()},{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,status:'eq.awaiting_2fa'});
+        if(!rows.length) throw new Error('Нет ожидающего 2FA входа. Запустите подключение снова.');
+        return res.json({ok:true});
+      }
+
+      case 'threads_plan': {
+        await owners();
+        requireSocialPreview();
+        const notes = typeof payload.notes === 'string' ? payload.notes.trim() : '';
+        const plan = await require('../lib/threads-content').generatePlan(notes);
+        await require('../lib/telegram').send(tgId, plan, {parse_mode:null});
+        return res.json({ok:true});
       }
 
       // ---------- Участник ----------

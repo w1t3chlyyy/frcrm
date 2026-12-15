@@ -188,6 +188,18 @@ async function handleMessage(msg) {
   if (!me.is_active) return tg.send(chatId, 'Доступ к CRM отключён владельцем.');
   const isOwner = me.role === 'owner';
 
+  // Preview is deliberately opt-in: no video is ever published by intake alone.
+  if (process.env.SOCIAL_FEATURE_PREVIEW === 'true' && isOwner && msg.chat.type === 'private' && (msg.video || msg.document?.mime_type?.startsWith('video/'))) {
+    try {
+      const inbox = require('../lib/social-video-inbox');
+      const item = await inbox.receive(msg, from.id);
+      const jobs = await inbox.enqueueEnabled(from.id, item);
+      return tg.send(chatId, jobs.length ? 'Видео и описание приняты в очередь подключённых соцсетей.' : 'Видео сохранено. Автопубликация отключена в CRM.');
+    } catch (error) {
+      return tg.send(chatId, `Не удалось завершить обработку: ${esc(String(error.message).slice(0, 180))}`);
+    }
+  }
+
   if ((msg.chat.type === 'private' || !msg.chat.type) && text === 'Работа с контентом') {
     const styleInfo = isOwner ? 'Чтобы добавить старый пример, перешли пост боту и ответь на него командой /пример. Для новых постов подключи канал в настройках.' : 'Примеры и подключение канала настраивает владелец.';
     return tg.send(chatId, `<b>Работа с контентом</b>\n\n/post тема — подготовить пост в стиле канала.\n/article площадка и тема — статья DOCX с баннером под каждый абзац.\n\n${styleInfo} Черновики бот отправляет тебе, не публикует.`, {reply_markup:{inline_keyboard:[[{text:'Как написать пост',callback_data:'content:post'},{text:'Как написать статью',callback_data:'content:article'}]]}});

@@ -96,7 +96,7 @@ async function execute(job,{store,media=mediaLib,browser=chrome,openState=sessio
   const status=stage==='uploading'?'uncertain':'failed';
   const errorCode=['not_connected','missing_video','session_expired','vk_upload_ui_changed','rutube_upload_ui_changed','playwright_not_installed','chromium_not_found'].includes(error?.message)?error.message:(stage==='uploading'?'publish_needs_review':'prepare_failed');
   try{await queue.finish(job.id,{status,errorCode},store);}catch{}
-  return {status};
+  return {status,errorCode};
  }finally{if(tmp)tmp.cleanup();}
 }
 

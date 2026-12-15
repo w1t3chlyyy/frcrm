@@ -35,7 +35,7 @@ async function execute(job,{store,media=mediaLib,video=youtube,auth=oauth,reques
   const status=stage==='uploading'?'uncertain':'failed';
   const errorCode=error?.message==='not_connected'?'not_connected':error?.message==='missing_video'?'missing_video':stage==='uploading'?'publish_needs_review':'prepare_failed';
   try{await queue.finish(job.id,{status,errorCode},store);}catch{}
-  return {status};
+  return {status,errorCode};
  }
 }
 module.exports={execute};

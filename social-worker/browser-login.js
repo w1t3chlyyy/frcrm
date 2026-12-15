@@ -5,6 +5,8 @@ const session=require('../lib/browser-session');
 const chrome=require('./browser-chrome');
 
 const LOGIN_URL={
+ instagram:'https://www.instagram.com/accounts/login/',
+ threads:'https://www.threads.net/login',
  vk:'https://vk.com/',
  rutube:'https://rutube.ru/login/',
 };
@@ -32,6 +34,14 @@ async function isLoggedIn(page,platform){
   const cookies=await page.context().cookies();
   if(cookies.some(c=>c.name==='remixsid'||c.name==='remixnsid'))return true;
   return !!(await page.locator('#top_profile_link, [data-testid="leftmenuitem-user"], .TopNavBtn__profile').count().catch(()=>0));
+ }
+ if(platform==='instagram'){
+  await page.goto('https://www.instagram.com/',{waitUntil:'domcontentloaded'}).catch(()=>{});
+  return !!(await page.locator('a[href*="/accounts/edit"],a[href*="/direct/"],svg[aria-label*="Profile"]').count().catch(()=>0));
+ }
+ if(platform==='threads'){
+  await page.goto('https://www.threads.net/',{waitUntil:'domcontentloaded'}).catch(()=>{});
+  return !!(await page.locator('a[href*="/activity"],a[href*="/settings"],button:has-text("New thread")').count().catch(()=>0));
  }
  await page.goto('https://rutube.ru/',{waitUntil:'domcontentloaded'}).catch(()=>{});
  const cookies=await page.context().cookies();
@@ -75,7 +85,7 @@ async function submitCode(page,platform,code){
 
 async function processTicket(ticket,{store=db,browser=chrome,openCred=session.openCredential,openCode=session.openCode,now=Date.now()}={}){
  const owner=Number(ticket.owner_tg),platform=ticket.platform;
- if(!Number.isSafeInteger(owner)||owner<=0||!['vk','rutube'].includes(platform))throw new Error('invalid_ticket');
+ if(!Number.isSafeInteger(owner)||owner<=0||!['instagram','threads','vk','rutube'].includes(platform))throw new Error('invalid_ticket');
  let stage='start';
  try{
   if(ticket.storage_box){

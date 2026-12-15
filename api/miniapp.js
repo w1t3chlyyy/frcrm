@@ -183,7 +183,7 @@ module.exports = async (req, res) => {
       case 'browser_connection': {
         await owners(); requireSocialPreview();
         const platform=payload.platform;
-        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        if(!['instagram','threads','vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
         const [accounts,settings,logins]=await Promise.all([
           sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,account_key:'eq.main',select:'username,connected_at',limit:1}),
           sb.select('crm_social_settings',{owner_tg:`eq.${tgId}`,limit:1}),
@@ -196,7 +196,7 @@ module.exports = async (req, res) => {
       case 'browser_connect': {
         await owners(); requireSocialPreview();
         const platform=payload.platform;
-        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        if(!['instagram','threads','vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
         const browser=require('../lib/browser-session');
         const mode=payload.mode==='cookies'?'cookies':'password';
         let credential_box=null, storage_box=null;
@@ -219,7 +219,7 @@ module.exports = async (req, res) => {
       case 'browser_2fa': {
         await owners(); requireSocialPreview();
         const platform=payload.platform;
-        if(!['vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
+        if(!['instagram','threads','vk','rutube'].includes(platform)) throw new Error('Некорректная площадка.');
         const browser=require('../lib/browser-session');
         const code_box=browser.sealCode(payload.code,{owner:tgId,platform});
         const rows=await sb.update('crm_social_browser_logins',{code_box,status:'pending',error_code:null,updated_at:new Date().toISOString(),expires_at:new Date(Date.now()+20*60*1000).toISOString()},{owner_tg:`eq.${tgId}`,platform:`eq.${platform}`,status:'eq.awaiting_2fa'});

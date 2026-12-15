@@ -988,12 +988,12 @@ function renderSocial(){
 }
 async function refreshThreads(){
  const box=$('#socialOwner');if(!S?.socialPreview){box.hidden=true;return;}box.hidden=false;
- const [yc,ys,ig,threads,auto,vk,rt,jobs]=await Promise.all([api('youtube_connection'),api('social_youtube_settings'),api('instagram_connection'),api('threads_connection'),api('threads_autopilot'),api('browser_connection',{platform:'vk'}),api('browser_connection',{platform:'rutube'}),api('threads_jobs')]);
- socialState={youtube:{account:yc.ok?yc.account:null,enabled:ys.ok&&ys.enabled,error:!yc.ok},instagram:{account:ig.ok?ig.account:null,enabled:ig.ok&&ig.enabled,error:!ig.ok},threads:{account:threads.ok?threads.account:null,enabled:threads.ok&&threads.enabled,error:!threads.ok},vk:{account:vk.ok?vk.account:null,enabled:vk.ok&&vk.enabled,error:!vk.ok},rutube:{account:rt.ok?rt.account:null,enabled:rt.ok&&rt.enabled,error:!rt.ok}};
+ const [yc,ys,ig,threads,auto,igBrowser,thBrowser,vk,rt,jobs]=await Promise.all([api('youtube_connection'),api('social_youtube_settings'),api('instagram_connection'),api('threads_connection'),api('threads_autopilot'),api('browser_connection',{platform:'instagram'}),api('browser_connection',{platform:'threads'}),api('browser_connection',{platform:'vk'}),api('browser_connection',{platform:'rutube'}),api('threads_jobs')]);
+ socialState={youtube:{account:yc.ok?yc.account:null,enabled:ys.ok&&ys.enabled,error:!yc.ok},instagram:{account:igBrowser.ok?igBrowser.account:null,enabled:igBrowser.ok&&igBrowser.enabled,error:!igBrowser.ok},threads:{account:thBrowser.ok?thBrowser.account:null,enabled:thBrowser.ok&&thBrowser.enabled,error:!thBrowser.ok},vk:{account:vk.ok?vk.account:null,enabled:vk.ok&&vk.enabled,error:!vk.ok},rutube:{account:rt.ok?rt.account:null,enabled:rt.ok&&rt.enabled,error:!rt.ok}};
  socialAuto=auto.ok?auto:{};socialJobs=jobs.ok&&Array.isArray(jobs.jobs)?jobs.jobs:[];renderSocial();
 }
 async function openSocialConnect(platform){
- if(['youtube','instagram','threads'].includes(platform)){
+ if(platform==='youtube'){
   const r=await api(`${platform}_connect`);if(!r.ok){toast(r.error||'Подключение недоступно');return;}
   try{
    const u=new URL(r.url);
@@ -1007,7 +1007,7 @@ async function openSocialConnect(platform){
   }catch{toast('Не удалось открыть окно подключения');}
   return;
  }
- if(platform==='vk'||platform==='rutube') openBrowserConnect(platform);
+ if(['instagram','threads','vk','rutube'].includes(platform)) openBrowserConnect(platform);
 }
 function browserStatusText(login){
  const labels={pending:'В очереди на вход…',processing:'Проверяем вход…',awaiting_2fa:'Нужен код подтверждения',awaiting_captcha:'Нужна капча в облачном браузере',connected:'Аккаунт подключён ✓',failed:'Не удалось войти'};
@@ -1029,7 +1029,7 @@ async function importBrowserState(platform,input){
  const status=$('#browserImportStatus');status.hidden=false;status.textContent='Загружаю сессию…';
  try{
   const state=await file.text();
-  if(state.length>25000)throw new Error('Файл слишком большой');
+  if(state.length>250000)throw new Error('Файл слишком большой');
   const r=await api('browser_connect',{platform,mode:'cookies',storageState:state});
   if(!r.ok)throw new Error(r.error||'Не удалось принять сессию');
   status.textContent='Сессия принята. Проверяю вход…';

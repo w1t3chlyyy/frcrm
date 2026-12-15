@@ -257,6 +257,10 @@ create table if not exists public.crm_social_browser_logins (
   updated_at timestamptz not null default now(),
   expires_at timestamptz not null
 );
+-- Browser handoff also supports Instagram and Threads. Existing installs have
+-- the original VK/Rutube-only check, so replace it safely.
+alter table public.crm_social_browser_logins drop constraint if exists crm_social_browser_logins_platform_check;
+alter table public.crm_social_browser_logins add constraint crm_social_browser_logins_platform_check check (platform in ('instagram','threads','vk','rutube'));
 create index if not exists crm_social_browser_logins_pending on public.crm_social_browser_logins (status, created_at) where status in ('pending','awaiting_2fa','processing');
 alter table public.crm_social_browser_logins enable row level security;
 revoke all on public.crm_social_browser_logins from public, anon, authenticated;

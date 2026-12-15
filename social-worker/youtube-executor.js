@@ -33,7 +33,9 @@ async function execute(job,{store,media=mediaLib,video=youtube,auth=oauth,reques
  } catch(error){
   // A transport error after upload began may mean the platform accepted it.
   const status=stage==='uploading'?'uncertain':'failed';
-  const errorCode=error?.message==='not_connected'?'not_connected':error?.message==='missing_video'?'missing_video':stage==='uploading'?'publish_needs_review':'prepare_failed';
+  const raw=String(error?.message||'');
+  const known=new Set(['invalid_owner','not_connected','missing_video','storage_download_failed','file_too_large','storage_size_mismatch','invalid_upload_progress','missing_upload_result']);
+  const errorCode=stage==='uploading'?'publish_needs_review':known.has(raw)?raw:raw.includes('YouTube API')||raw.includes('CRM')?'youtube_api_not_configured':raw.includes('обновить доступ YouTube')?'youtube_token_refresh_failed':'prepare_failed';
   try{await queue.finish(job.id,{status,errorCode},store);}catch{}
   return {status,errorCode};
  }

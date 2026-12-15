@@ -1015,14 +1015,21 @@ function browserStatusText(login){
 }
 function openBrowserConnect(platform){
  const name=socialNames[platform];
+ const command=`node tools/social-login.js ${platform}`;
  openSheet(`
   <div style="font-size:18px;font-weight:800;margin-bottom:4px">Войти в ${name}</div>
-  <div class="sub" style="margin-bottom:14px">Вход откроется во внешнем браузере. Почта, пароль и код подтверждения не вводятся в мини‑аппе.</div>
+  <div class="sub" style="margin-bottom:14px">Пароль и код не вводятся в CRM. Сначала создайте отдельную сессию в локальном Chromium, затем загрузите JSON ниже.</div>
   <button class="btn" onclick="continueBrowserLogin('${platform}')">Открыть браузер</button>
+  <div class="field" style="margin-top:14px"><label>Надёжный способ: команда в терминале</label><input id="browserCommand" readonly value="${command}"></div>
+  <button class="btn ghost" type="button" style="margin-top:8px" onclick="copyBrowserCommand()">Скопировать команду</button>
   <div class="field" style="margin-top:14px"><label>Или загрузить сохранённую сессию Chromium</label><input id="browserStateFile" type="file" accept=".json,application/json" onchange="importBrowserState('${platform}',this)"></div>
   <p class="work-status" id="browserImportStatus" hidden></p>
-  <p class="work-status" style="margin-top:14px">После входа вернитесь в CRM и обновите страницу. Если площадка не поддерживает OAuth для вашей учётной записи, потребуется импорт браузерной сессии в worker.</p>
+  <p class="work-status" style="margin-top:14px">Команда откроет окно браузера. Пройдите регистрацию, вход, 2FA и капчу вручную, нажмите Enter в терминале и выберите получившийся JSON-файл здесь.</p>
   <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Закрыть</button>`);
+}
+async function copyBrowserCommand(){
+ try{await navigator.clipboard.writeText($('#browserCommand').value);toast('Команда скопирована');}
+ catch{toast('Скопируйте команду вручную');}
 }
 async function importBrowserState(platform,input){
  const file=input.files?.[0];if(!file)return;
@@ -1038,6 +1045,8 @@ async function importBrowserState(platform,input){
 }
 function continueBrowserLogin(platform){
  const urls={
+  instagram:'https://www.instagram.com/accounts/login/',
+  threads:'https://www.threads.net/login',
   vk:'https://vk.com/login',
   rutube:'https://rutube.ru/login/'
  };

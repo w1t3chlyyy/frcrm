@@ -21,30 +21,32 @@ async function saveAccount(owner,platform,storageState,username,store){
 
 async function detectChallenge(page,platform){
  const url=page.url();
- const html=await page.content().catch(()=>'');
- if(/captcha|hcaptcha|recaptcha|challenge/i.test(html)||/captcha/i.test(url))return 'awaiting_captcha';
- if(platform==='vk' && (/act=authcheck|authcheck_code|two.?factor|2fa|otp/i.test(url+html)))return 'awaiting_2fa';
- if(platform==='rutube' && (/otp|2fa|код|verify/i.test(html) && await page.locator('input[type="tel"],input[name*="code"],input[autocomplete="one-time-code"]').count().catch(()=>0)))return 'awaiting_2fa';
+ const text=await page.locator('body').innerText().catch(()=>'');
+ const codeInput=await page.locator('input[name*="code"],input[autocomplete="one-time-code"],input[aria-label*="код" i],input[placeholder*="код" i]').count().catch(()=>0);
+ if(/captcha|hcaptcha|recaptcha/i.test(url)||await page.locator('iframe[src*="captcha" i],iframe[src*="recaptcha" i],[class*="captcha" i]').count().catch(()=>0))return 'awaiting_captcha';
+ if(platform==='vk' && (/act=authcheck|authcheck_code|two.?factor|2fa|otp/i.test(url+text)||codeInput))return 'awaiting_2fa';
+ if(/otp|2fa|код подтверждения|verification code/i.test(text)&&codeInput)return 'awaiting_2fa';
  return null;
 }
 
 async function isLoggedIn(page,platform){
+ const cookies=await page.context().cookies().catch(()=>[]);
  if(platform==='vk'){
   await page.goto('https://vk.com/',{waitUntil:'domcontentloaded'}).catch(()=>{});
-  const cookies=await page.context().cookies();
   if(cookies.some(c=>c.name==='remixsid'||c.name==='remixnsid'))return true;
   return !!(await page.locator('#top_profile_link, [data-testid="leftmenuitem-user"], .TopNavBtn__profile').count().catch(()=>0));
  }
  if(platform==='instagram'){
   await page.goto('https://www.instagram.com/',{waitUntil:'domcontentloaded'}).catch(()=>{});
-  return !!(await page.locator('a[href*="/accounts/edit"],a[href*="/direct/"],svg[aria-label*="Profile"]').count().catch(()=>0));
+  if(cookies.some(c=>c.name==='sessionid'&&/instagram|\.instagram\.com$/i.test(c.domain)))return true;
+  return !!(await page.locator('a[href*="/accounts/edit"],a[href*="/direct/"],svg[aria-label*="Profile"],svg[aria-label*="Профиль"]').count().catch(()=>0));
  }
  if(platform==='threads'){
   await page.goto('https://www.threads.net/',{waitUntil:'domcontentloaded'}).catch(()=>{});
-  return !!(await page.locator('a[href*="/activity"],a[href*="/settings"],button:has-text("New thread")').count().catch(()=>0));
+  if(cookies.some(c=>/sessionid|ig_did|ds_user_id/i.test(c.name)))return true;
+  return !!(await page.locator('a[href*="/activity"],a[href*="/settings"],button:has-text("New thread"),button:has-text("Новая ветка")').count().catch(()=>0));
  }
  await page.goto('https://rutube.ru/',{waitUntil:'domcontentloaded'}).catch(()=>{});
- const cookies=await page.context().cookies();
  if(cookies.some(c=>/auth|token|session/i.test(c.name)&&c.value.length>8)){
   const hasUser=await page.locator('[class*="avatar"],[data-testid*="avatar"],a[href*="/profile"]').count().catch(()=>0);
   if(hasUser)return true;
@@ -68,10 +70,16 @@ async function fillLogin(page,platform,login,password){
   await page.waitForTimeout(3000);
   return;
  }
- await page.goto(LOGIN_URL.rutube,{waitUntil:'domcontentloaded'});
- await page.locator('input[type="email"],input[name="email"],input[type="text"]').first().fill(login);
- await page.locator('input[type="password"]').first().fill(password);
- await page.locator('button[type="submit"],button:has-text("Войти")').first().click();
+ await page.goto(LOGIN_URL[platform]||LOGIN_URL.rutube,{waitUntil:'domcontentloaded'});
+ const user=page.locator('input[name="username"],input[name="login"],input[name="email"],input[type="email"],input[type="tel"],input[type="text"]').first();
+ await user.waitFor({state:'visible',timeout:30000});
+ await user.fill(login);
+ const next=page.locator('button[type="submit"],button:has-text("Войти"),button:has-text("Continue"),button:has-text("Далее"),button:has-text("Продолжить")').first();
+ if(await next.count())await next.click().catch(()=>{});
+ const passwordInput=page.locator('input[name="password"],input[type="password"]').first();
+ await passwordInput.waitFor({state:'visible',timeout:30000});
+ await passwordInput.fill(password);
+ await page.locator('button[type="submit"],button:has-text("Войти"),button:has-text("Continue"),button:has-text("Продолжить")').first().click().catch(()=>{});
  await page.waitForTimeout(3000);
 }
 

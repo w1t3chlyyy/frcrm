@@ -19,7 +19,7 @@ async function launch({storageState,headless=true}={}){
  const browser=await playwright.chromium.launch({
   executablePath,
   headless,
-  args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process','--no-zygote'],
+  args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'],
  });
  const context=await browser.newContext({
   storageState: storageState?JSON.parse(storageState):undefined,

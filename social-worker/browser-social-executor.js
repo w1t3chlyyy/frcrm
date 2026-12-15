@@ -5,6 +5,7 @@ const queue=require('../lib/social-queue');
 const session=require('../lib/browser-session');
 const mediaLib=require('./media');
 const chrome=require('./browser-chrome');
+const {isLoggedIn}=require('./browser-login');
 async function bytesFor(m,media,request){await media.stage(m);const url=await media.signed(m);const r=await request(url,{redirect:'manual',signal:AbortSignal.timeout(120000)});if(!r.ok)throw new Error('storage_download_failed');const parts=[];let n=0;for await(const c of r.body){n+=c.length;if(n>media.MAX)throw new Error('file_too_large');parts.push(Buffer.from(c));}if(n!==m.file_size)throw new Error('storage_size_mismatch');return Buffer.concat(parts,n);}
 async function instagram(page,file,caption){
  await page.goto('https://www.instagram.com/create/reel/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(2500);
@@ -21,6 +22,15 @@ async function threads(page,caption){
 }
 async function execute(job,{store,request=fetch,media=mediaLib,browser=chrome}={}){
  let stage='preparing',tmp=null;try{const owner=Number(job.owner_tg);const acc=(await store.select('crm_social_accounts',{owner_tg:`eq.${owner}`,platform:`eq.${job.platform}`,account_key:`eq.${job.account_key}`,select:'token_box,remote_id',limit:1}))[0];if(!acc||acc.remote_id!=='main')throw new Error('not_browser_session');const m=job.kind==='video'?(await store.select('crm_social_media',{id:`eq.${job.media_key}`,owner_tg:`eq.${owner}`,limit:1}))[0]:null;if(job.kind==='video'&&!m)throw new Error('missing_video');if(m){tmp=browser.tempVideo(await bytesFor(m,media,request),(String(m.mime_type).split('/')[1]||'mp4'));}
- const state=session.openState(acc.token_box,{owner,platform:job.platform});stage='publishing';const result=await browser.withPage(async page=>job.platform==='instagram'?instagram(page,tmp.file,job.body):threads(page,job.body),{storageState:state});await queue.finish(job.id,{status:'published',remoteId:result.remoteId,remoteUrl:result.remoteUrl},store);if(m)await media.cleanupIfDone(m,{store}).catch(()=>{});return {status:'published'};
- }catch(e){try{await queue.finish(job.id,{status:stage==='publishing'?'uncertain':'failed',errorCode:'browser_publish_failed'},store);}catch{}return {status:stage==='publishing'?'uncertain':'failed'};}finally{tmp?.cleanup();}}
+ const state=session.openState(acc.token_box,{owner,platform:job.platform});stage='checking_session';const result=await browser.withPage(async page=>{
+  if(!await isLoggedIn(page,job.platform))throw new Error('session_expired');
+  stage='publishing';
+  return job.platform==='instagram'?instagram(page,tmp.file,job.body):threads(page,job.body);
+ },{storageState:state});await queue.finish(job.id,{status:'published',remoteId:result.remoteId,remoteUrl:result.remoteUrl},store);if(m)await media.cleanupIfDone(m,{store}).catch(()=>{});return {status:'published'};
+ }catch(e){
+  const status=stage==='publishing'?'uncertain':'failed';
+  const errorCode=e?.message==='session_expired'?'session_expired':'browser_publish_failed';
+  try{await queue.finish(job.id,{status,errorCode},store);}catch{}
+  return {status};
+ }finally{tmp?.cleanup();}}
 module.exports={execute};

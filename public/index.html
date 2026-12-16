@@ -301,14 +301,12 @@
       </div>
       <section id="socialDetails" class="social-details" hidden aria-live="polite">
         <div class="social-details-head"><h3 id="socialDetailTitle"></h3><span class="social-detail-status">Подключено ✓</span></div>
-        <label class="social-toggle" id="socialToggleLabel"><input type="checkbox" id="socialEnabled"><span>Публиковать новые видео</span></label>
+        <div class="work-hint" id="socialManualNote">Автопубликация отключена. Видео публикуется вручную с вашего устройства и обычного IP.</div>
+        <input type="checkbox" id="socialEnabled" hidden disabled>
         <div class="social-thread-controls" id="socialThreadControls" hidden>
-          <label class="social-toggle"><input type="checkbox" id="threadsAuto"> Автопилот Threads</label>
-          <p class="work-hint" id="threadsAutoStatus"></p>
-          <textarea id="threadsText" class="work-topic" maxlength="500" placeholder="Текст своей ветки"></textarea>
-          <button class="btn" type="button" id="threadsPost">Добавить в очередь</button>
+          <p class="work-hint">Автопубликация Threads отключена. Каждый день в 16:00 бот присылает 5 идей; выберите, проверьте и опубликуйте ветку вручную.</p>
         </div>
-        <h4 class="social-history-title">Публикации через CRM</h4>
+        <h4 class="social-history-title">Публикации вручную</h4>
         <div id="socialHistory" class="social-history-empty">Пока нет публикаций</div>
       </section>
     </div>
@@ -983,8 +981,7 @@ function renderSocialHistory(platform){
 function renderSocial(){
  document.querySelectorAll('.social-icon').forEach(btn=>{const p=btn.dataset.platform,connected=!!socialState[p]?.account;btn.querySelector('.social-check').hidden=!connected;btn.setAttribute('aria-label',socialNames[p]+(connected?': подключён, показать публикации':': подключить'));btn.setAttribute('aria-expanded',String(connected&&socialOpen===p));});
  const panel=$('#socialDetails'),state=socialState[socialOpen];if(!socialOpen||!state?.account){panel.hidden=true;return;}
- panel.hidden=false;$('#socialDetailTitle').textContent=socialNames[socialOpen];$('#socialToggleLabel').hidden=socialOpen==='threads';$('#socialEnabled').checked=!!state.enabled;$('#socialThreadControls').hidden=socialOpen!=='threads';
- $('#threadsAuto').checked=!!socialAuto.enabled;$('#threadsAutoStatus').textContent=socialAuto.lastError?'Проверьте подключение и настройки автопилота.':'';renderSocialHistory(socialOpen);
+ panel.hidden=false;$('#socialDetailTitle').textContent=socialNames[socialOpen];$('#socialManualNote').hidden=false;$('#socialEnabled').checked=false;$('#socialThreadControls').hidden=socialOpen!=='threads';renderSocialHistory(socialOpen);
 }
 async function refreshThreads(){
  const box=$('#socialOwner');if(!S?.socialPreview){box.hidden=true;return;}box.hidden=false;
@@ -1095,9 +1092,6 @@ $('#socialEnabled').onchange=async()=>{
  const p=socialOpen,box=$('#socialEnabled'),enabled=box.checked;if(!p||p==='threads')return;box.disabled=true;
  const r=await api('social_'+p+'_set',{enabled});box.disabled=false;if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}socialState[p].enabled=enabled;toast(enabled?'Публикация включена':'Публикация выключена');
 };
-$('#threadsAuto').onchange=async()=>{const box=$('#threadsAuto'),enabled=box.checked;box.disabled=true;const r=await api('threads_autopilot_set',{enabled});box.disabled=false;if(!r.ok){box.checked=!enabled;toast(r.error||'Не удалось изменить настройку');return;}socialAuto.enabled=enabled;};
-$('#threadsPost').onclick=async()=>{const btn=$('#threadsPost'),text=$('#threadsText').value.trim();if(!text){toast('Напишите текст ветки');return;}if(!threadsPendingId){if(!window.crypto?.randomUUID){toast('Обновите приложение Telegram');return;}threadsPendingId=window.crypto.randomUUID();}btn.disabled=true;const r=await api('threads_post',{text,requestId:threadsPendingId});btn.disabled=false;if(!r.ok){toast(r.error||'Не удалось добавить в очередь');return;}threadsPendingId=null;$('#threadsText').value='';toast('Добавлено в очередь');refreshThreads();};
-$('#threadsText').addEventListener('input',()=>{threadsPendingId=null;});
 window.addEventListener('focus',()=>{if(document.querySelector('#v-work.on'))refreshThreads();});
 
 /* ================= НАВИГАЦИЯ ================= */

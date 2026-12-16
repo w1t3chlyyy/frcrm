@@ -1,9 +1,5 @@
 'use strict';
 const http=require('node:http');const crypto=require('node:crypto');
-const db=require('../lib/supabase');
-const {processOne}=require('./executor');
-const metaRefresh=require('./meta-refresh');
-const browserLogin=require('./browser-login');
 
 function authorized(actual, secret){
  if(typeof secret!=='string'||secret.length<32||typeof actual!=='string')return false;
@@ -13,11 +9,9 @@ function authorized(actual, secret){
 
 let inFlight=null;
 async function runTick(){
-  await db.rpc('crm_social_mark_uncertain',{p_before:new Date(Date.now()-15*60*1000).toISOString()});
-  const login=await browserLogin.tick().catch(err=>({status:'login_error'}));
-  const result=await processOne();
-  // Unapproved replies stay paused until the browser-based review flow exists.
-  console.log(JSON.stringify({ok:true,status:result.status,errorCode:result.errorCode||null,autopilot:'approval_required',browserLogin:login.status}));
+  // Keep the health endpoint and old cron caller, but never claim jobs, open
+  // browsers, or publish: social publishing is manual-only now.
+  console.log(JSON.stringify({ok:true,status:'manual_only',autopilot:'disabled',browserLogin:'disabled'}));
 }
 
 const server=http.createServer(async(req,res)=>{
@@ -30,7 +24,6 @@ const server=http.createServer(async(req,res)=>{
  res.end('{"ok":true,"status":"started"}');
  inFlight=(async()=>{
   try{
-   await metaRefresh.refreshDue().catch(()=>{});
    await runTick();
   }catch(error){
    console.error('social tick failed:',error?.message||'unknown_error');

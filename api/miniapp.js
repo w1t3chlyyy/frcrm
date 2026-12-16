@@ -131,15 +131,14 @@ module.exports = async (req, res) => {
 
       case 'threads_autopilot': {
         await owners(); requireSocialPreview();
-        const rows=await sb.select('crm_threads_autopilot',{owner_tg:`eq.${tgId}`,limit:1});
-        return res.json({ok:true,enabled:!!rows[0]?.enabled,lastError:rows[0]?.last_error||null});
+        return res.json({ok:true,enabled:false,manualOnly:true,lastError:null});
       }
       case 'threads_autopilot_set': {
         await owners(); requireSocialPreview();
         if(typeof payload.enabled!=='boolean')throw new Error('Некорректная настройка.');
-        if(payload.enabled){const rows=await sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.threads',account_key:'eq.main',select:'id',limit:1});if(!rows.length)throw new Error('Сначала подключите Threads.');}
-        await sb.rpc('crm_threads_autopilot_set',{p_owner_tg:tgId,p_enabled:payload.enabled});
-        return res.json({ok:true,enabled:payload.enabled});
+        if(payload.enabled) throw new Error('Автопубликация отключена. Идеи приходят уведомлением, публикация выполняется вручную.');
+        await sb.rpc('crm_threads_autopilot_set',{p_owner_tg:tgId,p_enabled:false}).catch(()=>{});
+        return res.json({ok:true,enabled:false,manualOnly:true});
       }
 
       case 'threads_connect': {
@@ -163,12 +162,7 @@ module.exports = async (req, res) => {
       case 'threads_post': {
         await owners();
         requireSocialPreview();
-        const text=typeof payload.text==='string' ? payload.text.trim() : '';
-        if(!text || Buffer.byteLength(text,'utf8')>500) throw new Error('Текст пустой или слишком длинный для Threads.');
-        const accounts=await sb.select('crm_social_accounts',{owner_tg:`eq.${tgId}`,platform:'eq.threads',account_key:'eq.main',select:'id',limit:1});
-        if(!accounts.length)throw new Error('Сначала подключите Threads.');
-        const job=await require('../lib/social-queue').enqueue({ownerTg:tgId,requestId:payload.requestId,platform:'threads',accountKey:'main',kind:'post',body:text});
-        return res.json({ok:true,id:job.id});
+        throw new Error('Автопубликация отключена. Используйте ежедневные идеи и публикуйте ветку вручную.');
       }
 
       // План Threads доступен владельцу, ничего не публикует автоматически.

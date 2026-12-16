@@ -193,8 +193,8 @@ async function handleMessage(msg) {
     try {
       const inbox = require('../lib/social-video-inbox');
       const item = await inbox.receive(msg, from.id);
-      const jobs = await inbox.enqueueEnabled(from.id, item);
-      return tg.send(chatId, jobs.length ? 'Видео и описание приняты в очередь подключённых соцсетей.' : 'Видео сохранено. Автопубликация отключена в CRM.');
+      await inbox.enqueueEnabled(from.id, item);
+      return tg.send(chatId, 'Видео сохранено. Автопубликация отключена: каждый день до 16:00 пришлю кнопки для ручной публикации в нужных соцсетях.');
     } catch (error) {
       return tg.send(chatId, `Не удалось завершить обработку: ${esc(String(error.message).slice(0, 180))}`);
     }
@@ -385,7 +385,45 @@ async function handleConversation(msg, conv) {
 async function handleCallback(cb) {
   const chatId = cb.message.chat.id;
   const from = cb.from;
-  const [action, arg] = cb.data.split(':');
+  const parts = String(cb.data || '').split(':');
+  const action = parts[0];
+  const arg = parts.slice(1).join(':');
+
+  if (action === 'svdone' || action === 'thregen') {
+    const member = await getMember(from.id);
+    if (!member?.is_active || member.role !== 'owner' || (cb.message.chat.type && cb.message.chat.type !== 'private')) {
+      return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Действие недоступно' });
+    }
+    const manual = require('../lib/social-manual');
+    const batchId = String(arg || '').split(':')[0];
+    const batch = (await sb.select('crm_social_notification_batches', { id: `eq.${batchId}`, owner_tg: `eq.${from.id}`, limit: 1 }))[0];
+    if (!batch) return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Уведомление устарело' });
+    const payload = batch.payload && typeof batch.payload === 'object' ? batch.payload : {};
+    if (action === 'svdone') {
+      for (const mediaId of Array.isArray(payload.mediaIds) ? payload.mediaIds : []) {
+        if (/^[0-9a-f-]{36}$/i.test(String(mediaId))) {
+          await sb.update('crm_social_manual_videos', { status: 'done', completed_at: new Date().toISOString() }, { owner_tg: `eq.${from.id}`, media_id: `eq.${mediaId}`, status: 'eq.pending' });
+        }
+      }
+      await sb.update('crm_social_notification_batches', { completed_at: new Date().toISOString() }, { id: `eq.${batch.id}`, owner_tg: `eq.${from.id}` });
+      await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Отмечено как опубликованное' });
+      return tg.call('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+    }
+    const index = Number(String(arg || '').split(':')[1]);
+    const ideas = Array.isArray(payload.ideas) ? payload.ideas : [];
+    if (!Number.isInteger(index) || index < 0 || index >= ideas.length || typeof ideas[index] !== 'string') {
+      return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Идея устарела' });
+    }
+    try {
+      ideas[index] = await require('../lib/threads-content').regenerateIdea(ideas[index], index);
+      payload.ideas = ideas;
+      await sb.update('crm_social_notification_batches', { payload }, { id: `eq.${batch.id}`, owner_tg: `eq.${from.id}` });
+      await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Идея переделана' });
+      return tg.call('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, text: manual.formatThreadsIdeas(ideas), parse_mode: 'HTML', reply_markup: manual.threadsIdeasKeyboard(batch.id, ideas.length) });
+    } catch (error) {
+      return tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: String(error.message || 'Не удалось переделать').slice(0, 190), show_alert: true });
+    }
+  }
 
   if (action === 'ai_confirm' || action === 'ai_cancel') {
     const member = await getMember(from.id);

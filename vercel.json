@@ -1,27 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
-      "path": "/api/cron-daily",
-      "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/cron-weekly",
-      "schedule": "0 17 * * 0"
-    },
-    {
-      "path": "/api/cron-payments",
-      "schedule": "30 6 * * *"
-    },
-    {
-      "path": "/api/cron-social-reminders",
-      "schedule": "0 12 * * *"
-    },
-    {
-      "path": "/api/cron-threads-ideas",
-      "schedule": "0 13 * * *"
-    }
-  ],
   "functions": {
     "api/bot.js": {
       "maxDuration": 240,
@@ -40,7 +18,7 @@
       "maxDuration": 60
     },
     "api/cron-threads-ideas.js": {
-      "maxDuration": 240
+      "maxDuration": 60
     },
     "api/miniapp.js": {
       "maxDuration": 240,
